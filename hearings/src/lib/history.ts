@@ -66,7 +66,10 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
   const third = (position: number) => Math.min(2, Math.floor(position * 3 / total));
   const blocked = names.map(name => limits?.[name] ?? -1);
   // وزن الجلسة = عدد جلسات قضيتها (0 للجلسة الأولى).
-  const weight = (p: number) => followups?.[p] ?? 0;
+  // الوزن يُرمَّز: عدد الجلسات + 100 إذا كانت القضية فيها ورثة أو أطراف كثيرون.
+  const weight = (p: number) => (followups?.[p] ?? 0) % 100;
+  const heirs = (p: number) => (followups?.[p] ?? 0) >= 100;
+  const mater = names.map(name => name === CLERKS[3]);
   const isFollowup = (p: number) => weight(p) > 0;
   const continuity = names.map(name => continuityOrder.indexOf(name));
   const outsider = names.map(name => limitedSet.includes(name));
@@ -127,6 +130,8 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
             cost += 25 * taken + 4 * load;
           }
         }
+        // قضايا الورثة والأطراف الكثيرين تُتجنَّب لماطر (تفضيل لا قيد).
+        if (heirs(position) && mater[i]) cost += 140;
         last[i] = position;
         // Price open gaps as they grow so a good partial layout doesn't strand a clerk at the end.
         const pending = remaining.reduce((sum, count, j) => {
