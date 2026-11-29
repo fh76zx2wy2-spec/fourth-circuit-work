@@ -1,5 +1,5 @@
 import { CLERKS, MAX_COUNT, MIN_COUNT, type Hearing, defaultTime, newId, clampTime, shuffle, countBy } from "./schedule.ts";
-import { weekStart } from "./domain.ts";
+
 
 export const HISTORY_STORAGE_KEY = "fourth-circuit-history-v2";
 export const LEGACY_STORAGE_KEY = "dist4-state-v1";
@@ -243,12 +243,14 @@ export function restoreHistory(stored: string | null, legacy: string | null, tod
 
 /** Per-employee ledger = assigned hearings minus their expected share on ATTENDED days.
  *  Excludes the current day and all later dates, and only counts fully assigned days. */
+export const DEBT_WINDOW_DAYS = 30;
 export function historicalDebt(days: Record<string, DayRecord>, beforeDate: string): Record<string, number> {
   const debts: Record<string, number> = {};
   CLERKS.forEach((clerk) => { debts[clerk] = 0; });
-  const targetWeek = weekStart(beforeDate);
+  // ذاكرة العدالة: آخر 30 يومًا (كانت أسبوع العمل الحالي فقط).
+  const windowStart = new Date(Date.parse(`${beforeDate}T00:00:00Z`) - DEBT_WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
   for (const [date, day] of Object.entries(days)) {
-    if (date >= beforeDate || weekStart(date) !== targetWeek || !dayIsFinal(day)) continue;
+    if (date >= beforeDate || date < windowStart || !dayIsFinal(day)) continue;
     const expected = day.hearings.length / day.active.length;
     for (const clerk of day.active) debts[clerk] = (debts[clerk] ?? 0) - expected;
     for (const hearing of day.hearings) {
