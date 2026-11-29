@@ -808,6 +808,16 @@ function leaveSuggestions(){
  if(week)out.push({s:week.d,e:leaveAddDays(week.d,4),t:`أسبوع ${leaveDay(week.d)} خالٍ بالكامل؛ خمسة أيام إجازة تمنحك 9 أيام راحة.`});
  return {out,horizon};
 }
+// اختيار تاريخ هجري (يوم/شهر/سنة) لنموذج الإجازة؛ يُحوَّل إلى ميلادي عند الحفظ.
+function leaveHijriPicker(name){
+ const t=hijriParts(todayRiyadh());
+ const opt=(v,l,sel)=>`<option value="${v}"${sel?' selected':''}>${l}</option>`;
+ const days=Array.from({length:30},(_,i)=>opt(i+1,i+1,i+1===t.day)).join('');
+ const months=HIJRI_MONTHS.map((m,i)=>opt(i+1,m,i+1===t.month)).join('');
+ const years=[t.year,t.year+1].map(y=>opt(y,y+'هـ',y===t.year)).join('');
+ return `<select name="${name}d" aria-label="اليوم">${days}</select><select name="${name}m" aria-label="الشهر">${months}</select><select name="${name}y" aria-label="السنة">${years}</select>`;
+}
+const pickedIso=(f,n)=>fromHijri(+f.elements[n+'y'].value,+f.elements[n+'m'].value,+f.elements[n+'d'].value);
 function leaveCard(){
  if(!isJudge())return '';
  if(!leavePlan){void loadLeavePlan();return '<section class="stats-card wide leave-card"><h3>تخطيط الإجازة</h3><p class="stats-note">جارٍ التحليل…</p></section>';}
@@ -819,12 +829,12 @@ function leaveCard(){
   ${horizon?`<p class="stats-note">الجلسات محجوزة حتى ${esc(leaveDay(horizon))}، وما بعده ما زال فارغًا في تقاضي؛ الأفضل تحديد الإجازة قبل أن تُحجز فيه مواعيد.</p>`:''}
   ${conf.length?`<p class="leave-alert">⚠ ${conf.length===1?'جلسة محجوزة':`${conf.length} جلسات محجوزة`} في أيام إجازتك: ${conf.slice(0,4).map(c=>esc(c.case)+' ('+esc(leaveDay(c.d))+')').join('، ')}</p>`:''}
   <div class="leave-mine"><b>إجازاتي</b>${leaves.length?leaves.map(l=>`<span class="leave-chip">${esc(range(l))}<button aria-label="حذف" data-leave-del="${esc(l.id)}">✕</button></span>`).join(''):'<small>لا توجد إجازة مسجلة.</small>'}</div>
-  <form class="leave-form" data-leave-form><label>من <input type="date" name="s" required></label><label>إلى <input type="date" name="e" required></label><button class="btn btn-small btn-primary" type="submit">إضافة إجازة</button></form>
+  <form class="leave-form" data-leave-form><span class="leave-pick"><b>من</b>${leaveHijriPicker('s')}</span><span class="leave-pick"><b>إلى</b>${leaveHijriPicker('e')}</span><button class="btn btn-small btn-primary" type="submit">إضافة إجازة</button></form>
   <p class="stats-note">يصلك تذكير قبل الإجازة بأسبوعين وبثلاثة أيام، وتنبيه فوري إذا حُجزت جلسة في أيامها.</p>
  </section>`;
 }
 async function addLeave(s1,e1){
- if(!isJudge()||!s1||!e1||e1<s1)return notify('تحقق من تاريخ البداية والنهاية.','error');
+ if(!isJudge()||!s1||!e1||e1<s1)return notify('تحقق من التاريخين: لا بد أن يكون تاريخ النهاية بعد البداية، وأن يكون اليوم صحيحًا في الشهر.','error');
  const {error}=await state.client.from('judge_leaves').insert({start_date:s1,end_date:e1});
  if(error)return notify('تعذّر حفظ الإجازة: '+error.message,'error');
  notify('سُجلت الإجازة.','success');await loadLeavePlan(true);
@@ -2685,7 +2695,7 @@ function showHearings(){
   hearingsContainer.textContent='تعذّر فتح توزيع الجلسات. اختر القسم مجددًا للمحاولة.';
  });
 }
-document.addEventListener('submit',e=>{const f=e.target.closest?.('[data-leave-form]');if(!f)return;e.preventDefault();void addLeave(f.elements.s.value,f.elements.e.value);});
+document.addEventListener('submit',e=>{const f=e.target.closest?.('[data-leave-form]');if(!f)return;e.preventDefault();void addLeave(pickedIso(f,'s'),pickedIso(f,'e'));});
 document.addEventListener('click',e=>{const a=e.target.closest?.('[data-leave-add]');if(a){const [x,y]=a.dataset.leaveAdd.split('|');void addLeave(x,y);return;}const d=e.target.closest?.('[data-leave-del]');if(d&&confirm('حذف هذه الإجازة؟'))void deleteLeave(d.dataset.leaveDel);});
 document.addEventListener('change',e=>{const jp=e.target.closest?.('[data-judge-pref]');if(jp&&!state.viewAs)void saveJudgePref(jp.dataset.judgePref,jp.checked);const cs=e.target.closest?.('[data-circuit-setting]');if(cs&&!state.viewAs&&isJudge())void saveCircuitSetting(cs.dataset.circuitSetting,cs.checked);});
 window.addEventListener('hashchange',openNotificationLink);

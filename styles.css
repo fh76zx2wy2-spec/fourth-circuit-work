@@ -780,3 +780,6 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 .leave-form input{font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:10px;background:#fff}
 .leave-alert{margin:8px 0;padding:8px 12px;border-radius:10px;background:#fbeedd;color:#8a4b12;font-size:13.5px}
 .leave-banner{margin:10px 0;padding:10px 14px;border-radius:12px;background:#fbeedd;color:#8a4b12;font-weight:600;text-align:center}
+.leave-pick{display:inline-flex;align-items:center;gap:6px}
+.leave-pick b{font-weight:600;font-size:13.5px}
+.leave-pick select{font:inherit;font-size:14px;padding:5px 6px;border:1px solid var(--border);border-radius:10px;background:#fff;color:inherit}
