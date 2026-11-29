@@ -815,8 +815,9 @@ function leaveHijriPicker(name){
  const days=Array.from({length:30},(_,i)=>opt(i+1,i+1,i+1===t.day)).join('');
  const months=HIJRI_MONTHS.map((m,i)=>opt(i+1,m,i+1===t.month)).join('');
  const years=[t.year,t.year+1].map(y=>opt(y,y+'هـ',y===t.year)).join('');
- return `<select name="${name}d" aria-label="اليوم">${days}</select><select name="${name}m" aria-label="الشهر">${months}</select><select name="${name}y" aria-label="السنة">${years}</select>`;
+ return `<select name="${name}d" aria-label="اليوم">${days}</select><select name="${name}m" aria-label="الشهر">${months}</select><select name="${name}y" aria-label="السنة">${years}</select><span class="leave-dow" data-dow="${name}">${leaveWeekday(todayRiyadh())}</span>`;
 }
+const leaveWeekday=iso=>iso?new Intl.DateTimeFormat('ar-SA',{weekday:'long',timeZone:'UTC'}).format(new Date(`${iso}T12:00:00Z`)):'تاريخ غير صحيح';
 const pickedIso=(f,n)=>fromHijri(+f.elements[n+'y'].value,+f.elements[n+'m'].value,+f.elements[n+'d'].value);
 function leaveCard(){
  if(!isJudge())return '';
@@ -2695,6 +2696,7 @@ function showHearings(){
   hearingsContainer.textContent='تعذّر فتح توزيع الجلسات. اختر القسم مجددًا للمحاولة.';
  });
 }
+document.addEventListener('change',e=>{const f=e.target.closest?.('[data-leave-form]');if(!f||e.target.tagName!=='SELECT')return;const n=e.target.name[0];const el=f.querySelector(`[data-dow="${n}"]`);if(el)el.textContent=leaveWeekday(pickedIso(f,n));});
 document.addEventListener('submit',e=>{const f=e.target.closest?.('[data-leave-form]');if(!f)return;e.preventDefault();void addLeave(pickedIso(f,'s'),pickedIso(f,'e'));});
 document.addEventListener('click',e=>{const a=e.target.closest?.('[data-leave-add]');if(a){const [x,y]=a.dataset.leaveAdd.split('|');void addLeave(x,y);return;}const d=e.target.closest?.('[data-leave-del]');if(d&&confirm('حذف هذه الإجازة؟'))void deleteLeave(d.dataset.leaveDel);});
 document.addEventListener('change',e=>{const jp=e.target.closest?.('[data-judge-pref]');if(jp&&!state.viewAs)void saveJudgePref(jp.dataset.judgePref,jp.checked);const cs=e.target.closest?.('[data-circuit-setting]');if(cs&&!state.viewAs&&isJudge())void saveCircuitSetting(cs.dataset.circuitSetting,cs.checked);});

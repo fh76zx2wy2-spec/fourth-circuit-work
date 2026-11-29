@@ -477,6 +477,7 @@ html[data-theme="dark"] .leave-form input{border:1px solid var(--border);backgro
 html[data-theme="dark"] .leave-alert{background:#33281a;color:#dbbda1}
 html[data-theme="dark"] .leave-banner{background:#33281a;color:#dbbda1}
 html[data-theme="dark"] .leave-pick select{border:1px solid var(--border);background:#131817}
+html[data-theme="dark"] .leave-dow{color:var(--green,#a5ddd1)}
 /* diwan/workspace.css */
 html[data-theme="dark"] #diwan-slot .diwan-page-head p{color:var(--muted)}
 html[data-theme="dark"] #diwan-slot .diwan-status{color:var(--text)}
