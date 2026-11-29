@@ -686,9 +686,9 @@ const ExportCard = forwardRef<HTMLDivElement, { hearings: Hearing[]; date?: stri
           <table className="mt-8 w-full border-collapse text-xl">
             <thead>
               <tr className="bg-navy text-primary-foreground">
-                <th className="py-3 px-4 w-24 rounded-tr-xl font-semibold">م</th>
+                <th className="py-3 px-2 rounded-tr-xl font-semibold" style={{ width: "52px" }}>م</th>
                 <th className="py-3 px-4 text-start font-semibold">الموظف المكلّف</th>
-                <th className="py-3 px-4 w-56 font-semibold">رقم القضية</th>
+                <th className="py-3 px-2 font-semibold whitespace-nowrap">رقم القضية</th>
                 <th className="py-3 px-4 w-44 rounded-tl-xl font-semibold">الوقت</th>
               </tr>
             </thead>
@@ -696,8 +696,8 @@ const ExportCard = forwardRef<HTMLDivElement, { hearings: Hearing[]; date?: stri
               {hearings.map((h, i) => (
                 <tr key={h.id} className={i % 2 ? "bg-gold-soft/50" : "bg-card"}>
                   <td className="py-3 px-4 text-center font-bold text-navy border-b border-border">{i + 1}</td>
-                  <td className="py-3 px-4 font-medium border-b border-border">{h.clerk}</td>
-                  <td className="py-3 px-4 text-center font-semibold border-b border-border tabular-nums" dir="ltr">{caseNos[i] || "—"}</td>
+                  <td className="py-3 px-3 font-medium border-b border-border whitespace-nowrap">{h.clerk}</td>
+                  <td className="py-3 px-2 text-center font-semibold border-b border-border tabular-nums whitespace-nowrap" style={{ fontSize: "0.92em" }} dir="ltr">{caseNos[i] || "—"}</td>
                   <td className="py-3 px-4 text-center font-semibold border-b border-border whitespace-nowrap">{formatTimeRange(h, hearings)}</td>
                 </tr>
               ))}
