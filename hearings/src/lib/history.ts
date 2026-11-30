@@ -5,7 +5,9 @@ export const HISTORY_STORAGE_KEY = "fourth-circuit-history-v2";
 export const LEGACY_STORAGE_KEY = "dist4-state-v1";
 
 /** ظرف الموظف ليوم واحد: ثلث اليوم الذي لا تُسند إليه فيه جلسات (0 أول اليوم، 1 وسطه، 2 آخره). */
-export type DayLimits = Record<string, 0 | 1 | 2>;
+// 0..2: ثلث لا تُسند فيه جلسات؛ 3: آخر اليوم فقط؛ 4: أول اليوم فقط.
+export type DayLimits = Record<string, 0 | 1 | 2 | 3 | 4>;
+const limitBlocks = (limit: number, third: number) => limit < 0 ? false : limit <= 2 ? third === limit : limit === 3 ? third !== 2 : third !== 0;
 export type DayRecord = {
   hearings: Hearing[];
   active: string[];
@@ -78,9 +80,9 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
   const followupsAfter = Array<number>(total + 1).fill(0);
   for (let p = total - 1; p >= 0; p--) followupsAfter[p] = followupsAfter[p + 1]! + (isFollowup(p) ? 1 : 0);
   // allowedAfter[b][p]: عدد المواضع من p فما بعد خارج الثلث b.
-  const allowedAfter = [0, 1, 2].map(b => {
+  const allowedAfter = [0, 1, 2, 3, 4].map(b => {
     const counts = Array<number>(total + 1).fill(0);
-    for (let p = total - 1; p >= 0; p--) counts[p] = counts[p + 1]! + (third(p) !== b ? 1 : 0);
+    for (let p = total - 1; p >= 0; p--) counts[p] = counts[p + 1]! + (limitBlocks(b, third(p)) ? 0 : 1);
     return counts;
   });
   // Keep several promising partial layouts so choosing one clerk never commits the whole draw.
@@ -93,7 +95,7 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
       const previous = layout.order.at(-1);
       for (let i = 0; i < names.length; i++) {
         if (!layout.remaining[i]) continue;
-        if (blocked[i] === third(position)) continue;
+        if (limitBlocks(blocked[i]!, third(position))) continue;
         if (hardOutsider && outsider[i] && isFollowup(position)) continue;
         const run = previous === i ? layout.run + 1 : 1;
         if (!separated[i] && run > MAX_GROUP_SIZE) continue;

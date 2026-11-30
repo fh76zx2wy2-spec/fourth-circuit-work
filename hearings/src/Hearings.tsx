@@ -131,7 +131,7 @@ export function Index() {
   }));
   const setLimit = (c: string, value: string) => updateDay(d => {
     const limits = { ...(d.limits ?? {}) };
-    if (value === "") delete limits[c]; else limits[c] = Number(value) as 0 | 1 | 2;
+    if (value === "") delete limits[c]; else limits[c] = Number(value) as 0 | 1 | 2 | 3 | 4;
     return { ...d, limits, hearings: d.hearings.map(h => ({ ...h, clerk: null, originalClerk: null })), distributed: false };
   });
   const performDraw = () => {
@@ -442,6 +442,8 @@ export function Index() {
                         <option value="0">ليس أول اليوم</option>
                         <option value="1">ليس وسط اليوم</option>
                         <option value="2">ليس آخر اليوم</option>
+                        <option value="4">أول اليوم فقط</option>
+                        <option value="3">آخر اليوم فقط</option>
                       </select>
                     )}
                   </li>
