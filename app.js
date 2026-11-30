@@ -919,7 +919,7 @@ function sheetRow(c){
  if(f&&f.status!=='arrived')flags.push(`<span class="sheet-flag wait">${esc(followupLabel(FOLLOWUP_KINDS,f.kind))} لم ترد</span>`);
  if(reason==='دراسة')flags.push('<span class="sheet-flag ruling">للحكم</span>');
  const mem=memoryBadge(c);
- return `<li class="sheet-row" data-detail="${esc(c.id)}" role="button" tabindex="0"><div class="sheet-time">${esc(tm(c.session_time))}</div><div class="sheet-main"><div class="sheet-head">${caseNumberButton(c.case_number)}<span class="sheet-type">${esc(c.case_type||'قضية')}</span><span class="sheet-stage">${first?'جلسة أولى':Number.isInteger(n)&&n>1?`الجلسة ${n}`:'جلسة لاحقة'}</span>${struckTag(c)}${flags.join('')}${mem}</div><div class="sheet-parties">${esc(short(c.plaintiffs||'',60))} × ${esc(short(c.defendants||'',60))}</div><div class="sheet-line"><b>${first?'الدعوى':'آخر جلسة'}</b><span>${esc(short(first?(c.claim_summary||'لم يُدخل موضوع الدعوى'):sheetLastLine(c),220))}</span></div>${need?`<div class="sheet-line need"><b>المطلوب اليوم</b><span>${esc(need)}</span></div>`:''}</div></li>`;
+ return `<li class="sheet-row" data-detail="${esc(c.id)}" role="button" tabindex="0"><div class="sheet-time">${esc(tm(c.session_time))}</div><div class="sheet-main"><div class="sheet-head">${caseNumberButton(c.case_number)}<span class="sheet-type">${esc(c.case_type||'قضية')}</span><span class="sheet-stage">${first?'جلسة أولى':Number.isInteger(n)&&n>1?`الجلسة ${n}`:'جلسة لاحقة'}</span>${struckTag(c)}${flags.join('')}${mem}</div><div class="sheet-parties">${esc(short(c.plaintiffs||'',60))} × ${esc(short(c.defendants||'',60))}</div><div class="sheet-line"><b>${first?'الدعوى':'آخر جلسة'}</b><span>${esc(short(first?(c.claim_summary||'لم يُدخل موضوع الدعوى'):sheetLastLine(c),220))}</span></div>${need?`<div class="sheet-line need"><b>المطلوب اليوم</b><span>${esc(need)}</span></div>`:''}${prepOutcomeLine(c)}</div></li>`;
 }
 // «منذ 8 ساعات و19 دقيقة»
 function agoWord(iso){
@@ -1120,7 +1120,7 @@ function approvalBadge(date){
  return `<span class="badge approved" title="اعتمدها ${esc(who)} · ${esc(stamp(rc.confirmed_at))}">✓ معتمدة</span>`;
 }
 function approverLine(date){const rc=dayApproval(date);return rc?`<span class="byline">تم اعتمادها من قبل: ${esc(shortName(rc.confirmed_by_name||'')||'الموظف')}</span>`:'';}
-function caseRow(c){const item=priorOutcome(c);return `<article class="case-row" data-case-session-time="${esc(c.session_time)}"><div class="case-time-slot"><div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}<span class="current-session-label" hidden>موعدها الآن</span></div><div class="case-content"><div class="case-title">${esc(c.case_type||'قضية دون تصنيف')} ${approvalBadge(c.session_date)}</div><div class="case-sub"><span>رقم ${caseNumberButton(c.case_number)}</span><span>${esc(short(c.plaintiffs,34))} × ${esc(short(c.defendants,34))}</span>${sessionNumberBadge(c)}${followupBadge(c)}${memoryBadge(c)}${approverLine(c.session_date)}</div><div class="case-assignee"><span aria-hidden="true">👤</span> <span data-case-assignee="${esc(c.id)}">${esc(assigneeLabel(c))}</span></div>${item?.outcome?`<div class="case-assignee">${outcomeLabel(item)}: ${esc(item.outcome)}</div>`:''}</div><div class="case-row-actions"><button class="btn btn-small" data-detail="${esc(c.id)}">عرض</button><button class="btn btn-small btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></article>`;}
+function caseRow(c){const item=priorOutcome(c);return `<article class="case-row" data-case-session-time="${esc(c.session_time)}"><div class="case-time-slot"><div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}<span class="current-session-label" hidden>موعدها الآن</span></div><div class="case-content"><div class="case-title">${esc(c.case_type||'قضية دون تصنيف')} ${approvalBadge(c.session_date)}</div><div class="case-sub"><span>رقم ${caseNumberButton(c.case_number)}</span><span>${esc(short(c.plaintiffs,34))} × ${esc(short(c.defendants,34))}</span>${sessionNumberBadge(c)}${followupBadge(c)}${memoryBadge(c)}${approverLine(c.session_date)}</div><div class="case-assignee"><span aria-hidden="true">👤</span> <span data-case-assignee="${esc(c.id)}">${esc(assigneeLabel(c))}</span></div>${item?.outcome?`<div class="case-assignee">${outcomeLabel(item)}: ${esc(item.outcome)}</div>`:''}${prepOutcomeLine(c)}</div><div class="case-row-actions"><button class="btn btn-small" data-detail="${esc(c.id)}">عرض</button><button class="btn btn-small btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></article>`;}
 function emptyState(){return `<div class="card empty"><span class="empty-icon">▤</span><b>لا توجد جلسات هذا اليوم</b></div>`;}
 function sessionsPage(){
  const report=state.screen==='poster';
@@ -1655,6 +1655,7 @@ async function saveCasePreparation(){
   if(error)throw error;
   preparation.fields={expected_outcome:outcome,custom_outcome:custom,judge_notes:notes,consult_notes:consult};
   preparation.message='تم حفظ تحضير الجلسة.';
+  if(outcome)prepOutcomes.set(preparation.caseId,{case_id:preparation.caseId,expected_outcome:outcome,custom_outcome:custom});else prepOutcomes.delete(preparation.caseId);
  }catch{
   preparation.message='تعذّر الحفظ. حاول مرة أخرى.';
  }finally{
@@ -1723,6 +1724,25 @@ let memoryFlags=new Map(),memoryFlagsKey='',caseMemory=null,memorySearchTimer=nu
 const RULING_LABEL={'إلزام':'إلزام','إلزام جزئي':'إلزام جزئي','رد الدعوى':'رد الدعوى','عدم قبول':'عدم قبول','عدم اختصاص':'عدم اختصاص','صرف النظر':'صرف النظر','كأن لم تكن':'كأن لم تكن','حكم موضوعي':'حكم','غير محدد':'حكم'};
 const APPEAL_LABEL={'تأييد':'تأيّد','شكلي':'لم يُقبل الاستئناف شكلًا','جزئي':'تأيّد جزئيًا','نقض':'نُقض','إعادة':'نُقض وأُعيد'};
 const hijriDeed=v=>{const [y,m,d]=String(v||'').split('/').map(Number);return hijriMonths[m-1]?`${d} ${hijriMonths[m-1]} ${y}هـ`:'';};
+// النتيجة المتوقعة التي سجّلها القاضي، تُعرض بخط صغير في بطاقة الجلسة للقاضي وحده (الجدول محمي بصلاحية القاضي أيضًا).
+let prepOutcomes=new Map(),prepOutcomesAt=0;
+async function loadPrepOutcomes(force=false){
+ if(!isJudge()||!state.client)return;
+ if(!force&&Date.now()-prepOutcomesAt<60000)return;
+ prepOutcomesAt=Date.now();
+ const {data,error}=await state.client.from('judge_case_preparation').select('case_id,expected_outcome,custom_outcome').not('expected_outcome','is',null);
+ if(error){console.warn('case preparation outcomes',error);return;}
+ const next=new Map((data||[]).map(r=>[r.case_id,r]));
+ const same=JSON.stringify([...next])===JSON.stringify([...prepOutcomes]);
+ prepOutcomes=next;
+ if(!same&&['dashboard','cases'].includes(state.screen)&&state.detailId===null&&!state.form&&!state.taskForm)render();
+}
+function prepOutcomeLine(c){
+ if(!isJudge())return '';
+ const r=prepOutcomes.get(c.id);if(!r?.expected_outcome)return '';
+ const label=r.expected_outcome==='other'?(r.custom_outcome||'أخرى'):(expectedOutcomes.find(([v])=>v===r.expected_outcome)?.[1]||'');
+ return label?`<div class="prep-outcome">النتيجة المتوقعة: ${esc(label)}</div>`:'';
+}
 async function loadMemoryFlags(){
  if(!isJudge()||!state.client)return;
  const numbers=[...new Set(state.cases.map(c=>c.case_number).filter(Boolean))].sort();
@@ -2517,7 +2537,7 @@ async function loadAll({background=false}={}){if(DEMO){render();return;}if(!stat
  }
  if(!profiles.error)state.profiles=profiles.data||[];
  if(!followups.error)state.followups=new Map((followups.data||[]).map(f=>[f.case_id,f]));
- void loadMemoryFlags();
+ void loadMemoryFlags();void loadPrepOutcomes();
  if(background&&state.screen==='diwan'){refreshDiwanNotifications();return;}
  if(!background||(!state.form&&!bulkEntry&&!state.taskForm&&!document.activeElement?.closest('#session-outcome-form')))render();
 }
