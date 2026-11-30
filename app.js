@@ -2741,3 +2741,17 @@ window.setInterval(()=>{
 document.addEventListener('visibilitychange',refreshDisplayWorkday);
 // فتح القضية من لوحة المفاتيح عند التركيز على بطاقتها.
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const row=e.target.closest?.('.case-row[data-detail],.sheet-row[data-detail]');if(!row||e.target!==row)return;e.preventDefault();void openCaseDetail(row.dataset.detail);});
+// داخل نافذة القضية: Enter يحفظ تحضير الجلسة (إن وُجد) ثم يغلق النافذة ويعود إلى بطاقة القضية في القائمة. Shift+Enter لسطر جديد.
+document.addEventListener('keydown',async e=>{
+ if(e.key!=='Enter'||e.shiftKey||e.isComposing||state.detailId===null||state.form||state.taskForm)return;
+ const field=e.target.closest?.('input,textarea,select');if(!field||!field.closest('.modal'))return;
+ e.preventDefault();
+ const id=state.detailId;
+ if(field.closest('#judge-preparation')&&isJudge()){
+  await saveCasePreparation();
+  if(casePreparation&&!/تم حفظ/.test(casePreparation.message||''))return;
+ }
+ if(state.detailId!==id)return;
+ closeModal();
+ requestAnimationFrame(()=>document.querySelector(`.case-row[data-detail="${CSS.escape(id)}"],.sheet-row[data-detail="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center'}));
+});
