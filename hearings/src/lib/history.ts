@@ -58,7 +58,7 @@ function separationCost(gap: number): number {
   return 80 + 40 * (gap - 4) ** 2;
 }
 
-function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?: DayLimits, followups?: number[], soft = false): string[] | null {
+function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?: DayLimits, followups?: number[], soft = false, strictBlocks = true): string[] | null {
   const names = shuffle([...quotas.keys()].filter(name => quotas.get(name)! > 0), rng);
   const initial = names.map(name => quotas.get(name)!);
   if (names.length <= 1 && !limits && !followups) return Array<string>(initial[0] ?? 0).fill(names[0] ?? "");
@@ -95,6 +95,9 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
       const previous = layout.order.at(-1);
       for (let i = 0; i < names.length; i++) {
         if (!layout.remaining[i]) continue;
+        // اتصال جلسات الموظف غير المفصول قيد أساسي: إذا بدأ لا يُقطع حتى تنتهي جلساته، ولا يعود بعد انقطاع.
+        if (strictBlocks && previous !== undefined && previous !== i && !separated[previous] && initial[previous]! <= MAX_GROUP_SIZE && layout.remaining[previous]! > 0) continue;
+        if (strictBlocks && previous !== i && !separated[i] && initial[i]! <= MAX_GROUP_SIZE && layout.last[i] !== -1) continue;
         if (limitBlocks(blocked[i]!, third(position))) continue;
         if (hardOutsider && outsider[i] && isFollowup(position)) continue;
         const run = previous === i ? layout.run + 1 : 1;
@@ -284,7 +287,7 @@ export function distributeFairly(
   for (let i = 0; i < preference.length; i++) {
     remaining.set(preference[i]!, base + (i < surplus ? 1 : 0));
   }
-  return arrangeHearings(remaining, rng, limits, followups, soft);
+  return arrangeHearings(remaining, rng, limits, followups, soft, true) ?? arrangeHearings(remaining, rng, limits, followups, soft, false);
 }
 
 /** Assign only newly added hearings without changing the existing distribution. */
