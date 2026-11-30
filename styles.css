@@ -767,6 +767,21 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 @media print{.watermark{display:block!important;visibility:visible!important}}
 .prep-outcome{margin-top:3px;font-size:11.5px;color:var(--muted,#6b7a76)}
 .case-row[data-detail]{cursor:pointer}
+.fu-checks{margin-top:14px;border:1px solid #f0d9a8;background:#fffaf0;border-radius:10px;padding:12px}
+.fu-checks.all-done{border-color:#bfe3d2;background:#f3fbf7}
+.fu-checks-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:8px;font-size:14px}
+.fu-checks-head span{font-size:12.5px;color:#98731f;font-weight:600}.fu-checks.all-done .fu-checks-head span{color:#0c886d}
+.fu-item{background:#fff;border:2px solid #ece4d2;border-radius:10px;padding:10px 12px;margin-top:8px}
+.fu-item.done{border-color:#2fa37c;background:#f6fdf9}
+.fu-q{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px}
+.fu-time{font-weight:700;color:#14524a;white-space:nowrap}.fu-text{flex-basis:100%;color:#3d5550}
+.fu-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.fu-btn{min-height:42px;border-radius:9px;border:1.5px solid #d7e3de;background:#fff;font:inherit;font-weight:700;color:#24443e;cursor:pointer}
+.fu-btn.on{border-color:#0c886d;background:#e3f5ec;color:#0a6b55;box-shadow:0 0 0 2px #0c886d33}
+.fu-note{display:flex;gap:8px;margin-top:8px}.fu-note .input{flex:1}
+.fu-banner{display:block;width:100%;text-align:start;margin:0 0 12px;padding:12px 14px;border:1px solid #f0d9a8;background:#fffaf0;border-radius:10px;font:inherit;cursor:pointer}
+.fu-banner b{display:block;color:#7a5a12;font-size:14px}.fu-banner span{font-size:12.5px;color:#98731f}
+.sheet-flag.ok{background:#e3f5ec;color:#0a6b55}
 .session-ordinal{display:block;margin-bottom:3px;font-size:11.5px;font-weight:600;color:var(--muted,#6b7a76);text-align:center;white-space:nowrap}
 .time-end{display:block;margin-top:-2px;font-size:11px;color:var(--muted,#6b7a76);text-align:center;white-space:nowrap}
 /* إطار القضية المنظورة الآن — يعلو على النمط الزجاجي */

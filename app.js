@@ -501,6 +501,11 @@ function renderNotifPopup(){
  ${isSubmissionRecipient()?renderPushTest():''}</div>`;
 }
 function stat(label,value,note,icon){return `<div class="stat"><span class="stat-icon">${icon}</span><div class="stat-label">${label}</div><div class="stat-number">${value}</div><div class="stat-note">${note}</div></div>`;}
+function staffFollowupBanner(){
+ if(isJudge()||!reviewState.loaded)return '';
+ const n=reviewState.checks.filter(x=>(!x.status||x.status==='waiting')&&!dayApproval(x.session_date)).length;
+ return n?`<button type="button" class="fu-banner" data-nav="review"><b>${n===1?'قضية واحدة':n===2?'قضيتان':n+' قضايا'} بانتظار تحديد ورود الإفادة أو تقرير الخبير</b><span>راجعها في «مراجعة جلسات اليوم» قبل تأكيد الجلسات ←</span></button>`:'';
+}
 function dashboard(){
  const all=listForDate(),approved=all.filter(c=>c.status==='approved').length;
  const pending=state.tasks.filter(t=>myAssignment(t)&&!myAssignment(t).executed_at);
@@ -508,7 +513,7 @@ function dashboard(){
  return `<div class="welcome-banner"><div><span class="hero-kicker">لوحة تنظيم العمل</span><h1>كل أعمال الدائرة في مكان واحد</h1><p>قضايا الجلسات، ومحاضرها، والمهام الواردة من الكتّاب وأمناء السر؛ تُراجع وتُنجز من لوحة واحدة.</p><div class="hero-date">◷ ${hijriLong(state.filterDate)}</div></div><div class="hero-deco" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
  <div class="stats">${stat('قضايا اليوم المحدد',all.length,'بحسب جدول الجلسات','▤')}${(()=>{const rc=dayApproval(state.filterDate);const who=rc?shortName(rc.confirmed_by_name||''):'';return stat('قضايا معتمدة',rc?all.length:0,rc?`اعتمدها ${who}`:'بانتظار اعتماد الموظف','✓');})()}${stat('مهام قيد الإنجاز',pending.length,urgent.length+' منها عاجلة','☷')}</div>
  <div class="dashboard-columns"><section class="dashboard-main"><div class="section-head"><div><span class="section-eyebrow">جلسات الدائرة</span><h2>قضايا اليوم المختار</h2></div><div class="section-actions"><span class="date-heading">اليوم الهجري:</span>${workdaySelect(state.filterDate,'data-filter-date','تصفية القضايا حسب يوم العمل')}<div class="case-entry-actions"><button class="btn btn-primary" data-action="new-case">＋ إضافة قضية</button></div></div></div>
- ${memorySearchBox()}${previousSessionsPicker()}${dayTabs()}${isJudge()?(void loadLeavePlan(),onLeave(state.filterDate)?'<div class="leave-banner">🏝 هذا اليوم ضمن إجازتك</div>':''):''}<div class="cases-list">${dayCasesList(all,emptyState())}</div><div class="compact-actions"><button class="btn btn-soft" data-nav="cases">عرض جميع القضايا ←</button><button class="btn btn-soft" data-nav="poster">حفظ تقرير الجلسات كصورة ↓</button></div></section>
+ ${staffFollowupBanner()}${memorySearchBox()}${previousSessionsPicker()}${dayTabs()}${isJudge()?(void loadLeavePlan(),onLeave(state.filterDate)?'<div class="leave-banner">🏝 هذا اليوم ضمن إجازتك</div>':''):''}<div class="cases-list">${dayCasesList(all,emptyState())}</div><div class="compact-actions"><button class="btn btn-soft" data-nav="cases">عرض جميع القضايا ←</button><button class="btn btn-soft" data-nav="poster">حفظ تقرير الجلسات كصورة ↓</button></div></section>
  <aside class="dashboard-side"><div class="card aside-card"><div class="side-card-title"><div><span class="section-eyebrow">مهام ومتابعة</span><h3>المطلوب إنجازه</h3></div><button class="btn btn-primary add-task-button" type="button" data-action="new-task">＋ إضافة مهمة</button></div>${pending.length?pending.slice(0,5).map(taskCardMini).join(''):'<div class="mini-empty">لا توجد مهام معلّقة حاليًا.</div>'}<button class="text-button side-more" data-nav="tasks">فتح قائمة المتابعة ←</button></div>
  </aside></div><p class="footer-note">التقرير يستند إلى ما أدخله أمناء السر من تقاضي؛ والمقتطف آلي أولي، ولا يغني عن الضبط الأصلي.</p>`;
 }
@@ -642,7 +647,9 @@ function updateCurrentSessionHighlight(now=new Date()){
 }
 // ===== متابعة الإفادات والخطابات وتقارير الخبراء =====
 const FOLLOWUP_KINDS=[['info','إفادة جهة'],['letter','خطاب'],['expert','تقرير خبير'],['other','أخرى']];
-const FOLLOWUP_STATUS=[['waiting','بانتظار الورود','ready'],['arrived','وصل','approved'],['not_issued','لم يصدر لوجود خلل','danger'],['no_reply','لم يرد','danger'],['other','أخرى (انظر الملاحظة)','draft']];
+const FOLLOWUP_STATUS=[['waiting','بانتظار الورود','ready'],['arrived','ورد','approved'],['not_issued','لم يصدر لوجود خلل','danger'],['no_reply','لم يرد','danger'],['other','أخرى (انظر الملاحظة)','draft']];
+// صياغة الحالة بحسب النوع: «إفادة جهة: وردت» / «تقرير خبير: لم يرد» / «أخرى»: نص الملاحظة.
+function followupStatusText(kind,status,note){if(status==='other')return note||'أخرى';const fem=kind==='info';if(status==='arrived')return fem?'وردت':'ورد';if(status==='no_reply')return fem?'لم ترد':'لم يرد';return followupLabel(FOLLOWUP_STATUS,status);}
 const followupLabel=(list,key)=>(list.find(x=>x[0]===key)||[])[1]||'';
 function followupSuggestion(c){
  const text=latinDigits(`${priorOutcome(c)?.outcome||''} ${c.previous_minutes?.slice(-600)||''}`);
@@ -654,7 +661,7 @@ function followupSuggestion(c){
 function followupBadge(c){
  const f=state.followups?.get(c.id);if(!f)return '';
  const st=FOLLOWUP_STATUS.find(x=>x[0]===f.status)||FOLLOWUP_STATUS[0];
- return `<span class="badge followup-${esc(st[2])}" title="${esc(f.note||'')}">${esc(followupLabel(FOLLOWUP_KINDS,f.kind))}: ${esc(st[1])}</span>`;
+ return `<span class="badge followup-${esc(st[2])}" title="${esc(f.note||'')}">${esc(followupLabel(FOLLOWUP_KINDS,f.kind))}: ${esc(followupStatusText(f.kind,f.status,f.note))}</span>`;
 }
 function followupPanel(c){
  if(DEMO)return '';
@@ -916,7 +923,7 @@ function sheetRow(c){
  const f=state.followups?.get(c.id);
  const flags=[];
  if(!first&&Number.isInteger(n)&&n>=5)flags.push(`<span class="sheet-flag long">مطوّلة</span>`);
- if(f&&f.status!=='arrived')flags.push(`<span class="sheet-flag wait">${esc(followupLabel(FOLLOWUP_KINDS,f.kind))} لم ترد</span>`);
+ if(f)flags.push(`<span class="sheet-flag ${f.status==='arrived'?'ok':'wait'}">${esc(followupLabel(FOLLOWUP_KINDS,f.kind))}: ${esc(followupStatusText(f.kind,f.status,f.note))}</span>`);
  if(reason==='دراسة')flags.push('<span class="sheet-flag ruling">للحكم</span>');
  const mem=memoryBadge(c);
  return `<li class="sheet-row" data-detail="${esc(c.id)}" role="button" tabindex="0"><div class="sheet-time">${esc(tm(c.session_time))}</div><div class="sheet-main"><div class="sheet-head">${caseNumberButton(c.case_number)}<span class="sheet-type">${esc(c.case_type||'قضية')}</span><span class="sheet-stage">${first?'جلسة أولى':Number.isInteger(n)&&n>1?`الجلسة ${n}`:'جلسة لاحقة'}</span>${struckTag(c)}${flags.join('')}${mem}</div><div class="sheet-parties">${esc(short(c.plaintiffs||'',60))} × ${esc(short(c.defendants||'',60))}</div><div class="sheet-line"><b>${first?'الدعوى':'آخر جلسة'}</b><span>${esc(short(first?(c.claim_summary||'لم يُدخل موضوع الدعوى'):sheetLastLine(c),220))}</span></div>${need?`<div class="sheet-line need"><b>المطلوب اليوم</b><span>${esc(need)}</span></div>`:''}${prepOutcomeLine(c)}</div></li>`;
@@ -2143,16 +2150,43 @@ function refreshDiwanNotifications(){
 }
 
 // ===== مراجعة جلسات اليوم (المطابقة مع تقاضي) =====
-const reviewState={date:null,snapshots:{},recon:{},loaded:false,busy:false};
+const reviewState={date:null,snapshots:{},recon:{},checks:[],fuOther:null,fuBusy:null,loaded:false,busy:false};
 async function loadReview(){
  if(DEMO||!state.client)return;
- const [s,r]=await Promise.all([state.client.from('taqadi_day_snapshots').select('*'),state.client.from('session_reconciliations').select('*')]);
+ const [s,r,fc]=await Promise.all([state.client.from('taqadi_day_snapshots').select('*'),state.client.from('session_reconciliations').select('*'),state.client.rpc('followup_checks')]);
+ if(!fc.error)reviewState.checks=fc.data||[];
  reviewState.snapshots=Object.fromEntries((s.data||[]).map(x=>[x.session_date,x]));
  reviewState.recon=Object.fromEntries((r.data||[]).map(x=>[x.session_date,x]));
  reviewState.loaded=true;reviewState.at=Date.now();
  if(state.screen==='review'||(state.screen==='cases'&&state.casesView==='sheet'))render();
 }
 function reviewDays(){return fiveWorkdays();}
+// ===== قبل تأكيد الجلسات: القضايا المرفوعة لورود إفادة جهة أو تقرير خبير =====
+const fuPending=date=>reviewState.checks.filter(x=>x.session_date===date&&(!x.status||x.status==='waiting')).length;
+function followupChecksBlock(date){
+ const list=reviewState.checks.filter(x=>x.session_date===date);if(!list.length)return '';
+ const pend=fuPending(date);
+ return `<section class="fu-checks ${pend?'':'all-done'}" aria-label="قضايا بانتظار جهة"><div class="fu-checks-head"><b>قضايا رُفعت بانتظار جهة</b><span>${pend?`حدّد حالة ${pend===1?'قضية واحدة':pend===2?'قضيتين':pend+' قضايا'} قبل التأكيد`:'✓ حُدّدت جميعها'}</span></div>${list.map(fuItem).join('')}</section>`;
+}
+function fuItem(x){
+ const fem=x.kind==='info',done=x.status&&x.status!=='waiting',busy=reviewState.fuBusy===x.case_id;
+ const btn=(st,label)=>`<button type="button" class="fu-btn ${x.status===st||(st==='other'&&reviewState.fuOther===x.case_id)?'on':''}" data-fu-set="${esc(x.case_id)}|${esc(x.kind)}|${st}" ${busy?'disabled':''}>${label}</button>`;
+ const other=reviewState.fuOther===x.case_id||x.status==='other';
+ return `<div class="fu-item ${done?'done':''}"><div class="fu-q"><span class="fu-time">${esc(tm(x.session_time))}</span>${caseNumberButton(x.case_number)}<span class="fu-text">${fem?'رُفعت لورود إفادة جهة. هل وردت؟':'رُفعت لأعمال الخبرة. هل ورد تقرير الخبير؟'}</span></div>
+ <div class="fu-btns">${btn('arrived',fem?'وردت':'ورد')}${btn('no_reply',fem?'لم ترد':'لم يرد')}${btn('other','أخرى')}</div>
+ ${other?`<form class="fu-note" data-fu-note="${esc(x.case_id)}|${esc(x.kind)}"><input class="input" name="note" maxlength="300" required placeholder="اكتب الحالة باختصار" value="${esc(x.status==='other'?x.note||'':'')}"><button class="btn btn-soft" type="submit" ${busy?'disabled':''}>حفظ</button></form>`:''}</div>`;
+}
+async function setFollowupCheck(caseId,kind,status,note=''){
+ const item=reviewState.checks.find(x=>x.case_id===caseId);if(!item||reviewState.fuBusy)return;
+ reviewState.fuBusy=caseId;render();
+ const {error}=await state.client.rpc('set_case_followup',{p_case_id:caseId,p_kind:kind,p_status:status,p_note:latinDigits(note)});
+ reviewState.fuBusy=null;
+ if(error){notify('تعذّر الحفظ: '+error.message,'error');render();return;}
+ item.status=status;item.note=note;if(reviewState.fuOther===caseId)reviewState.fuOther=null;
+ render();void loadAll({background:true});
+}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-fu-set]');if(!b)return;const [id,kind,st]=b.dataset.fuSet.split('|');if(st==='other'){reviewState.fuOther=id;render();document.querySelector(`[data-fu-note^="${CSS.escape(id)}|"] input`)?.focus();return;}void setFollowupCheck(id,kind,st);});
+document.addEventListener('submit',e=>{const f=e.target.closest?.('[data-fu-note]');if(!f)return;e.preventDefault();const [id,kind]=f.dataset.fuNote.split('|');const note=String(new FormData(f).get('note')||'').trim();if(note)void setFollowupCheck(id,kind,'other',note);});
 function reviewRows(date){
  const snap=reviewState.snapshots[date];
  const org=state.cases.filter(c=>c.session_date===date&&!c.deleted_at);
@@ -2179,10 +2213,10 @@ function reviewPage(){
  const tabs=`<div class="workday-tabs" role="group" aria-label="اختيار اليوم">${days.map(d=>{const weekday=new Intl.DateTimeFormat('ar-SA',{numberingSystem:'latn',weekday:'long',timeZone:'UTC'}).format(new Date(`${d}T12:00:00Z`));const p=hijriParts(d);const sn=reviewState.snapshots[d],rc=reviewState.recon[d];const st=!sn?'لم تُسحب':rc&&rc.snapshot_fetched_at===sn.fetched_at&&!reviewRows(d).some(r=>r.kind!=='ok')?'✓ مؤكدة':'بانتظار التأكيد';return `<button type="button" data-review-day="${d}" aria-pressed="${d===date}" class="workday-tab ${d===date?'active':''}"><b>${weekday}</b><span>${p.day} ${HIJRI_MONTHS[p.month-1]}</span><small>${st}</small></button>`;}).join('')}</div>`;
  const body=!reviewState.loaded?'<div class="empty"><b>جارٍ التحميل…</b></div>':!snap?`<div class="empty"><div class="empty-icon">▤</div><b>لم تُسحب جلسات هذا اليوم من تقاضي بعد</b><p>تظهر المقارنة بعد تشغيل «بدء» في أداة تقاضي.</p></div>`:`
   <div class="review-counts"><div class="stat"><div class="stat-label">في تقاضي</div><div class="stat-number">${snap.items.length}</div></div><div class="stat"><div class="stat-label">في المنظم</div><div class="stat-number">${orgCount}</div></div><div class="stat ${issues?'review-bad':'review-good'}"><div class="stat-label">ناقص أو مختلف</div><div class="stat-number">${issues}</div></div></div>
-  <p class="hint">آخر سحب من تقاضي: ${stamp(snap.fetched_at)}</p>
+  <p class="hint">آخر سحب من تقاضي: ${stamp(snap.fetched_at)}</p>${followupChecksBlock(date)}
   <div class="review-table" role="table" aria-label="مقارنة الجلسات"><div class="review-row review-head" role="row"><span>رقم القضية</span><span>وقت تقاضي</span><span>وقت المنظم</span><span>الحالة</span></div>
   ${rows.map(r=>`<div class="review-row review-${r.kind}" role="row"><span>${caseNumberButton(r.num)}</span><span dir="ltr">${esc(r.taqadi?tm(r.taqadi):'—')}</span><span dir="ltr">${esc(r.org?tm(r.org):'—')}</span><span>${label[r.kind]}${r.kind==='missing'&&r.missing.length?`<small>تعذر استخراج: ${esc(r.missing.join('، '))}</small>`:''}</span></div>`).join('')}</div>
-  <div class="review-foot">${confirmed?`<div class="review-confirmed">✓ أكّد المطابقة ${esc(recon.confirmed_by_name)} · ${stamp(recon.confirmed_at)}</div>`:`<button class="btn btn-primary" data-action="confirm-review" ${issues||reviewState.busy?'disabled':''}>✓ تأكيد مطابقة الجلسات</button>${issues?'<small class="warning">عالج النقص أو الاختلاف أولًا.</small>':''}`}
+  <div class="review-foot">${confirmed?`<div class="review-confirmed">✓ أكّد المطابقة ${esc(recon.confirmed_by_name)} · ${stamp(recon.confirmed_at)}</div>`:`<button class="btn btn-primary" data-action="confirm-review" ${issues||fuPending(date)||reviewState.busy?'disabled':''}>✓ تأكيد مطابقة الجلسات</button>${issues?'<small class="warning">عالج النقص أو الاختلاف أولًا.</small>':fuPending(date)?'<small class="warning">حدّد حالة القضايا المنتظرة من جهات أعلاه أولًا.</small>':''}`}
   <small class="hint">تأكيد للمراجعة فقط، وليس اعتمادًا قضائيًا للقضايا.</small></div>`;
  return `<div class="eyebrow">المطابقة مع تقاضي</div><h1 class="heading">مراجعة جلسات اليوم</h1><p class="subheading">قارن الجلسات المُدخلة آليًا بقائمة تقاضي، ثم أكّد المطابقة.</p>${tabs}<div class="card review-card">${body}</div>`;
 }
