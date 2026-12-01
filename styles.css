@@ -803,3 +803,5 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 .leave-pick select{font:inherit;font-size:14px;padding:5px 6px;border:1px solid var(--border);border-radius:10px;background:#fff;color:inherit}
 .leave-dow{font-size:13.5px;font-weight:600;color:var(--green,#0c886d);min-width:52px}
 .workday-tab small.none{color:#9aa8a4;font-weight:500}
+/* iOS: خط 16px في حقول النوافذ يمنع التكبير التلقائي وقفز الصفحة عند الكتابة */
+@media (max-width:760px){.modal .input,.modal textarea,.modal select,.modal input[type=text],.modal input[type=search]{font-size:16px}}
