@@ -58,6 +58,26 @@ export function Index() {
     void loadWeeklySummary(data.selectedDate).then(setWeekly).catch(() => setWeekly([]));
   }, [data.selectedDate, remoteReady]);
 
+  // ربط التوزيع بالمنظم: أي جلسة في المنظم لذلك اليوم غير موجودة في التوزيع المحفوظ تُضاف تلقائيًا،
+  // وتُسند للموظف الأنسب دون تغيير بقية التوزيع إن كان اليوم موزعًا.
+  useEffect(() => {
+    if (!remoteReady) return;
+    const slots = (globalThis as { __organizerHearings?: (d: string) => Array<{ h: number; m: number; endH?: number; endM?: number }> }).__organizerHearings?.(data.selectedDate) ?? [];
+    if (!slots.length) return;
+    setData(prev => {
+      const d = prev.days[prev.selectedDate];
+      if (!d || !d.hearings.length) return prev;
+      const have = new Map<string, number>();
+      d.hearings.forEach(x => have.set(`${x.h}:${x.m}`, (have.get(`${x.h}:${x.m}`) ?? 0) + 1));
+      const miss = slots.filter(x => { const k = `${x.h}:${x.m}`, c = have.get(k) ?? 0; if (c > 0) { have.set(k, c - 1); return false; } return true; });
+      if (!miss.length) return prev;
+      const assigned = d.distributed ? assignAdditionalFairly(sortChrono(d.hearings), miss.length, d.active, prev.days, prev.selectedDate) : [];
+      const added = miss.map((x, k) => { const clerk = assigned[k] ?? null, end = defaultEndTime({ h: x.h, m: x.m }); return { id: newId(), h: x.h, m: x.m, endH: x.endH ?? end.h, endM: x.endM ?? end.m, clerk, originalClerk: clerk }; });
+      setTimeout(() => setMsg({ ok: true, text: `أُضيفت من المنظم ${miss.length === 1 ? "جلسة واحدة" : miss.length === 2 ? "جلستان" : miss.length + " جلسات"}. راجعها ثم احفظ التوزيع.` }), 0);
+      return { ...prev, days: { ...prev.days, [prev.selectedDate]: { ...d, hearings: sortChrono([...d.hearings, ...added]) } } };
+    });
+  }, [data.selectedDate, remoteReady]);
+
 
   const date = data.selectedDate;
   const day = data.days[date] ?? blankDay();
