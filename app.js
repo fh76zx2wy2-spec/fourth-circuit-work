@@ -761,8 +761,10 @@ let statsData=null,statsLoading=false;
 async function loadStats(force=false){
  if(statsLoading||(!force&&statsData&&Date.now()-statsData._at<120000))return;
  statsLoading=true;
- const {data,error}=await state.client.rpc('judge_stats');
- statsLoading=false;statsData=error?{error:error.message,_at:Date.now()}:{...data,_at:Date.now()};
+ const [{data,error},sc,sm]=await Promise.all([state.client.rpc('judge_stats'),
+  state.client.from('judge_scan_cases').select('case_number',{count:'exact',head:true}).gte('next_date',todayRiyadh()),
+  state.client.from('judge_scan_meta').select('started_at,finished_at').eq('id',1).maybeSingle()]);
+ statsLoading=false;statsData=error?{error:error.message,_at:Date.now()}:{...data,pending:{n:sc.error?null:sc.count,at:sm.data?.finished_at||sm.data?.started_at||null,running:!!(sm.data?.started_at&&!sm.data?.finished_at)},_at:Date.now()};
  if(state.screen==='stats')render();
 }
 const hijriMonthName=m=>HIJRI_MONTHS[(+m||1)-1]||'';
@@ -887,6 +889,7 @@ function statsPage(){
  return `<div class="eyebrow">إنجازات الدائرة</div><h1 class="heading">الإحصائيات</h1>
  <section class="stats-hero"><div><small>أحكام الدرجة الأولى منذ ${esc(hijriDayText(f.since))}</small><strong>${fmtN(f.total)}</strong><span>بمعدل ${judgWord(perWeek)} في الأسبوع${best?` · أعلى يوم ${judgWord(best.n)} في ${esc(hijriDayText(best.h).replace(/\s\d{4}هـ$/,''))}`:''}</span></div><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8l13 27 30 4-22 21 5 30-26-14-26 14 5-30L17 39l30-4z" fill="currentColor" opacity=".9"/></svg></section>
  <div class="kpis">
+  ${S.pending?.n!=null?statTile('#0c886d','قيد النظر',fmtN(S.pending.n),`قضايا لها جلسة محددة في تقاضي · آخر تحديث ${S.pending.at?esc(new Date(S.pending.at).toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Riyadh'})):'—'}${S.pending.running?' (المسح جارٍ)':''}`).replace('class="kpi"','class="kpi kpi-pending"'):''}
   ${statTile('#2a78d6',`أحكام ${esc(hijriMonthName(hm.m))}`,fmtN(f.this_month),paceSub,pace)}
   ${statTile('#1baf7a','التأييد في الاستئناف',`${affPct}%`,`${aff} من ${subst} حكمًا (عدا الشكلي)`,ring(affPct,'#1baf7a'))}
   ${statTile('#6250d6','جلسات هذا الأسبوع',fmtN(ses.this_week),`انعقد منها ${ses.week_held??0} · الأسبوع الماضي ${ses.last_week||0}`)}

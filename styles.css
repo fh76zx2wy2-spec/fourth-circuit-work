@@ -678,6 +678,7 @@ html:not(.classic) .countdown-bar,html:not(.classic) .insight-kpis>div{-webkit-b
 .stats-hero span{display:block;font-size:14px;opacity:.95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stats-hero svg{flex:none;width:96px;height:96px;color:#ffe08a;filter:drop-shadow(0 6px 14px rgba(0,0,0,.18))}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpis:has(>.kpi-pending){grid-template-columns:repeat(5,minmax(0,1fr))}
 .kpi{position:relative;padding:16px 18px;border-radius:20px;background:color-mix(in srgb,var(--acc) 9%,#fff);border:1px solid color-mix(in srgb,var(--acc) 22%,#fff);overflow:hidden}
 .kpi::before{content:"";position:absolute;inset:0 0 auto auto;width:6px;height:100%;background:var(--acc);border-radius:0 20px 20px 0}
 .kpi-label{font-size:13px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -725,7 +726,7 @@ html[data-theme="dark"] .vbar i{background:#3987e5}html[data-theme="dark"] .vbar
 html[data-theme="dark"] .vbar.now i{background:repeating-linear-gradient(135deg,#3987e5 0 6px,#2a5d9c 6px 9px)}
 html[data-theme="dark"] .hbar u{background:#199e70}html[data-theme="dark"] .vbar em{color:#6aa6ee}
 html[data-theme="dark"] .stats-hero{box-shadow:0 18px 40px rgba(0,0,0,.35)}
-@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.kpis,.kpis:has(>.kpi-pending){grid-template-columns:repeat(2,minmax(0,1fr))}.kpis>.kpi-pending{grid-column:1/-1}}
 @media(max-width:760px){.stats-grid{grid-template-columns:1fr}.stats-hero{padding:20px}.stats-hero strong{font-size:48px}.stats-hero svg{width:64px;height:64px}
  .kpi-value{font-size:28px}.hbar{grid-template-columns:110px 1fr 34px;gap:8px;font-size:12px}.vbars{gap:8px;height:160px}}
 /* خانات الخدمات: صف واحد دائمًا مهما كان عددها */
