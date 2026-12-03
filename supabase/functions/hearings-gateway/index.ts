@@ -1,8 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.76.1";
 import { createGateway } from "./gateway.mjs";
 
-const mainUrl = "https://fgthgaawdccdhejogchw.supabase.co";
-const mainKey = Deno.env.get("MAIN_PUBLISHABLE_KEY") ?? "sb_publishable_Z7tArTafwL3TyVWv6ks5qw_gGDUwcq6";
+const mainUrl = "https://wtofoqiklvfkqqhmoyba.supabase.co";
+const mainKey = "sb_publishable_yVuF55LvvpGrnWygOr9oCw_GwKjdjrp";
 const hearingsUrl = Deno.env.get("SUPABASE_URL")!;
 const hearingsPublicKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const admin = createClient(hearingsUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {

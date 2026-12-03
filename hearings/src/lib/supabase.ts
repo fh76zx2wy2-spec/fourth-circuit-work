@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 
-const url = "https://gdqktrvhnnibimgyjncn.supabase.co";
+const url = "https://pwaauqaigjbzlksmpqyr.supabase.co";
 const gatewayUrl = `${url}/functions/v1/hearings-gateway`;
 
 export type MainSession = {

@@ -517,7 +517,7 @@ function dashboard(){
  <aside class="dashboard-side"><div class="card aside-card"><div class="side-card-title"><div><span class="section-eyebrow">مهام ومتابعة</span><h3>المطلوب إنجازه</h3></div><button class="btn btn-primary add-task-button" type="button" data-action="new-task">＋ إضافة مهمة</button></div>${pending.length?pending.slice(0,5).map(taskCardMini).join(''):'<div class="mini-empty">لا توجد مهام معلّقة حاليًا.</div>'}<button class="text-button side-more" data-nav="tasks">فتح قائمة المتابعة ←</button></div>
  </aside></div><p class="footer-note">التقرير يستند إلى ما أدخله أمناء السر من تقاضي؛ والمقتطف آلي أولي، ولا يغني عن الضبط الأصلي.</p>`;
 }
-const hearingsGateway='https://gdqktrvhnnibimgyjncn.supabase.co/functions/v1/hearings-gateway';
+const hearingsGateway='https://pwaauqaigjbzlksmpqyr.supabase.co/functions/v1/hearings-gateway';
 const assignmentDays=new Map();
 let assignmentActor=null;
 let assignmentRefreshRunning=false;
@@ -2788,7 +2788,7 @@ function showHearings(){
   if(/بكري|^يحيى/.test(n))return 'يحيى محمد إبراهيم بكري';
   if(/زياد|البابطين/.test(n))return 'زياد بن محمد البابطين';
   return n;};
- hearingsMount=import('./assets/hearings/main.js?v=5.0.44').then(module=>{
+ hearingsMount=import('./assets/hearings/main.js?v=5.0.45').then(module=>{
   module.mount(hearingsContainer,{
    getToken:async()=>state.client?(await state.client.auth.getSession()).data.session?.access_token??null:null,
    subscribe:listener=>{
