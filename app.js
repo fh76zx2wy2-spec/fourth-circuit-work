@@ -2586,7 +2586,7 @@ async function loadAll({background=false}={}){if(DEMO){render();return;}if(!stat
  const userId=state.user.id;
  const sequence=++loadSequence;
  if(syncUser!==userId){syncUser=userId;syncVersion=null;caseHashes=null;serverCases=null;lastFullSync=0;}
- const full=Date.now()-lastFullSync>60*60e3;
+ const full=Date.now()-lastFullSync>3*60*60e3;
  const v=await state.client.rpc('sync_version');
  const ver=v.error?null:v.data;
  if(!ver&&background){if(Date.now()-lastFallbackSync<120000)return;lastFallbackSync=Date.now();}
@@ -2641,7 +2641,20 @@ async function init(){if(DEMO){
   if(d){state.cases=d.cases||[];state.tasks=d.tasks||[];state.notifications=d.notifications||[];state.reportApprovals=d.reportApprovals||[];}else persistDemo();
   const chosen=localStorage.getItem('fourth-circuit-demo-profile');
   state.profile=STAFF.find(p=>p.id===chosen)||null;render();return;}
-try{const mod=window.supabase;if(!mod?.createClient)throw new Error('تعذّر تحميل مكتبة الاتصال بأمان');state.client=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true}});let {data:{session},error}=await state.client.auth.getSession();if(error)throw error;if(session&&!session.user.is_anonymous&&idleExpired()){await state.client.auth.signOut({scope:'local'});session=null;idleNotice=true;}if(session)touchActivity();if(session?.user.is_anonymous)await state.client.auth.signOut({scope:'local'});state.user=session?.user.is_anonymous?null:session?.user||null;if(state.user){await loadProfile();if(state.profile?.is_active){state.booting=true;render();try{await loadAll();}finally{state.booting=false;}render();subscribeChanges();registerPushWorker();openNotificationLink();}}state.client.auth.onAuthStateChange((_ev,session)=>{if(_ev==='SIGNED_IN')touchActivity();const old=state.user?.id;state.user=session?.user.is_anonymous?null:session?.user||null;if(state.user?.id!==old){assignmentDays.clear();assignmentActor=null;resetCaseEntry();state.detailId=null;casePreparation=null;state.submission=null;state.focusedTaskId=null;if(state.sub){state.client.removeChannel(state.sub);state.sub=null;}state.profile=null;state.profileLoaded=false;state.diwanOwnerUid=null;state.notifications=[];state.unreadCount=0;state.showReadNotices=false;state.noticeHistoryLimit=30;state.hasMoreNoticeHistory=false;state.taskFilter='mine';state.taskStatusFilter='';state.taskPersonFilter='';expandedTaskCards.clear();state.taskSearch='';state.historyDate=null;state.filterDate=displayedWorkday;lastDataSnapshot='';state.initialNotifLoad=true;render();if(state.user){setTimeout(async()=>{await refreshProfile();if(state.profile?.is_active)subscribeChanges();},10);}}});render();if(idleNotice)notify('تم تسجيل الخروج تلقائيًا بعد ساعتين دون استخدام. سجّل الدخول من جديد.');}catch(e){releaseSplash();app.innerHTML=`<div class="empty" style="min-height:90vh"><b>تعذّر تشغيل الموقع</b><p>${esc(e.message)}. تحقق من بيانات الاتصال بالقاعدة والاتصال بالإنترنت.</p></div>`;}}
+try{const mod=window.supabase;if(!mod?.createClient)throw new Error('تعذّر تحميل مكتبة الاتصال بأمان');state.client=mod.createClient(CONFIG.supabaseUrl,CONFIG.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true},global:{fetch:meteredFetch}});let {data:{session},error}=await state.client.auth.getSession();if(error)throw error;if(session&&!session.user.is_anonymous&&idleExpired()){await state.client.auth.signOut({scope:'local'});session=null;idleNotice=true;}if(session)touchActivity();if(session?.user.is_anonymous)await state.client.auth.signOut({scope:'local'});state.user=session?.user.is_anonymous?null:session?.user||null;if(state.user){await loadProfile();if(state.profile?.is_active){state.booting=true;render();try{await loadAll();}finally{state.booting=false;}render();subscribeChanges();registerPushWorker();openNotificationLink();}}state.client.auth.onAuthStateChange((_ev,session)=>{if(_ev==='SIGNED_IN')touchActivity();const old=state.user?.id;state.user=session?.user.is_anonymous?null:session?.user||null;if(state.user?.id!==old){assignmentDays.clear();assignmentActor=null;resetCaseEntry();state.detailId=null;casePreparation=null;state.submission=null;state.focusedTaskId=null;if(state.sub){state.client.removeChannel(state.sub);state.sub=null;}state.profile=null;state.profileLoaded=false;state.diwanOwnerUid=null;state.notifications=[];state.unreadCount=0;state.showReadNotices=false;state.noticeHistoryLimit=30;state.hasMoreNoticeHistory=false;state.taskFilter='mine';state.taskStatusFilter='';state.taskPersonFilter='';expandedTaskCards.clear();state.taskSearch='';state.historyDate=null;state.filterDate=displayedWorkday;lastDataSnapshot='';state.initialNotifLoad=true;render();if(state.user){setTimeout(async()=>{await refreshProfile();if(state.profile?.is_active)subscribeChanges();},10);}}});render();if(idleNotice)notify('تم تسجيل الخروج تلقائيًا بعد ساعتين دون استخدام. سجّل الدخول من جديد.');}catch(e){releaseSplash();app.innerHTML=`<div class="empty" style="min-height:90vh"><b>تعذّر تشغيل الموقع</b><p>${esc(e.message)}. تحقق من بيانات الاتصال بالقاعدة والاتصال بالإنترنت.</p></div>`;}}
+// حارس الاستهلاك: يحسب ما ينزّله هذا الجهاز يوميًا من القاعدة؛ إن تجاوز الحد يُبطئ التحديث الخلفي فقط (التحديث الفوري عند أي تغيير يبقى كما هو).
+const USAGE_KEY='fourth-circuit-usage';
+const DAILY_DEVICE_BUDGET=40*1024*1024;
+function usageToday(){try{const u=JSON.parse(localStorage.getItem(USAGE_KEY)||'{}');return u.day===todayRiyadh()?u:{day:todayRiyadh(),bytes:0};}catch{return {day:todayRiyadh(),bytes:0};}}
+function addUsage(n){if(!(n>0))return;const u=usageToday();u.bytes+=n;try{localStorage.setItem(USAGE_KEY,JSON.stringify(u));}catch{}}
+function economyMode(){return usageToday().bytes>DAILY_DEVICE_BUDGET;}
+async function meteredFetch(input,init){
+ const response=await fetch(input,init);
+ const len=Number(response.headers.get('content-length'));
+ if(len>0)addUsage(len);else response.clone().arrayBuffer().then(b=>addUsage(b.byteLength)).catch(()=>{});
+ return response;
+}
+let lastBackgroundTick=0;
 let backgroundRefreshRunning=false;
 async function refreshInBackground(){
  if(backgroundRefreshRunning||!state.profile?.is_active)return;
@@ -2649,8 +2662,8 @@ async function refreshInBackground(){
  try{await loadAll({background:true});}finally{backgroundRefreshRunning=false;}
 }
 if(!DEMO){
- window.setInterval(()=>{if(document.visibilityState==='visible')refreshInBackground();},10000);
- window.setInterval(refreshCaseAssignments,11000);
+ window.setInterval(()=>{if(document.visibilityState!=='visible')return;const gap=economyMode()?60000:10000;if(Date.now()-lastBackgroundTick<gap-500)return;lastBackgroundTick=Date.now();refreshInBackground();},10000);
+ window.setInterval(()=>{if(!economyMode()||Date.now()%60000<30000)refreshCaseAssignments();},30000);
  document.addEventListener('visibilitychange',refreshCaseAssignments);
  document.addEventListener('visibilitychange',refreshInBackground);
 }
