@@ -2562,7 +2562,7 @@ export function mountDiwanWorkspace(root, request, signal) {
   element('caseDetailModal').addEventListener('cancel',closeCaseDetail,{signal});
   show('dashboard');
   setSync('جارٍ تحميل القضايا…');
-  const timer = setInterval(refresh,60000);
+  const timer = setInterval(refresh,300000);
   document.addEventListener('visibilitychange',refresh,{signal});
   signal.addEventListener('abort',() => {
     clearInterval(timer);

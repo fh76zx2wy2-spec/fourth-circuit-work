@@ -1,5 +1,5 @@
 import {addPasskeySettings,addPasskeyUnlock} from './diwan/passkeys.js?v=2';
-import {canShowDiwan, loadDiwanAccess, mountDiwan} from './diwan-panel.js?v=5.0.40';
+import {canShowDiwan, loadDiwanAccess, mountDiwan} from './diwan-panel.js?v=5.0.41';
 /* تنظيم أعمال الدائرة الرابعة: GitHub Pages frontend + restricted Supabase backend */
 const CONFIG = window.APP_CONFIG || {};
 const DEMO = !CONFIG.supabaseUrl || !CONFIG.supabasePublishableKey;
@@ -2559,40 +2559,77 @@ async function loadSessionOutcomes(){
 }
 let lastDataSnapshot = '';
 let loadSequence = 0;
+// مزامنة خفيفة: بصمة صغيرة لكل جدول، ولا يُعاد تنزيل إلا ما تغيّر. القضايا تُحدَّث صفًا بصف.
+let lastFallbackSync=0,syncVersion=null,caseHashes=null,serverCases=null,syncUser=null,lastFullSync=0;
+function sortedServerCases(){return [...serverCases.values()].sort((a,b)=>a.session_date<b.session_date?-1:a.session_date>b.session_date?1:a.id<b.id?-1:a.id>b.id?1:0);}
+async function syncCases(full){
+ const hashes=await state.client.rpc('case_hashes');
+ if(full||hashes.error||!serverCases||!caseHashes){
+  const all=await loadSharedCases();
+  if(all.error)return all;
+  serverCases=new Map(all.data.map(c=>[c.id,c]));
+  caseHashes=hashes.error?null:new Map(hashes.data.map(x=>[x.id,x.h]));
+  return {error:null,data:sortedServerCases()};
+ }
+ const next=new Map(hashes.data.map(x=>[x.id,x.h]));
+ const changed=[...next.keys()].filter(id=>caseHashes.get(id)!==next.get(id)||!serverCases.has(id));
+ for(let i=0;i<changed.length;i+=80){
+  const {data,error}=await state.client.from('cases').select('*').in('id',changed.slice(i,i+80));
+  if(error)return {error,data:null};
+  for(const row of data)serverCases.set(row.id,row);
+ }
+ for(const id of [...serverCases.keys()])if(!next.has(id)||serverCases.get(id).deleted_at)serverCases.delete(id);
+ caseHashes=next;
+ return {error:null,data:sortedServerCases()};
+}
 async function loadAll({background=false}={}){if(DEMO){render();return;}if(!state.profile?.is_active)return;
  const userId=state.user.id;
  const sequence=++loadSequence;
+ if(syncUser!==userId){syncUser=userId;syncVersion=null;caseHashes=null;serverCases=null;lastFullSync=0;}
+ const full=Date.now()-lastFullSync>60*60e3;
+ const v=await state.client.rpc('sync_version');
+ const ver=v.error?null:v.data;
+ if(!ver&&background){if(Date.now()-lastFallbackSync<120000)return;lastFallbackSync=Date.now();}
+ const need=k=>full||!ver||!syncVersion||syncVersion[k]!==ver[k];
+ if(background&&ver&&syncVersion&&!full&&!Object.keys(ver).some(k=>ver[k]!==syncVersion[k]))return;
+ const small=k=>!background||need(k);
+ const skip=Promise.resolve(null);
  const [cases,notifications,profiles,tasks,reports,outcomes,unread,followups]=await Promise.all([
-  loadSharedCases(),
-  state.client.from('notifications').select('*',{count:'exact'}).not('read_at','is',null).order('created_at',{ascending:false}).order('id').limit(state.noticeHistoryLimit||30),
-  state.client.from('profiles').select('id,display_name,is_active,role'),
-  state.client.from('tasks').select('*,sent_by_me,task_assignments(*)').is('deleted_at',null).order('created_at',{ascending:false}),
-  state.client.from('report_approvals').select('*'),loadSessionOutcomes(),
-  state.client.from('notifications').select('*',{count:'exact'}).is('read_at',null).order('created_at',{ascending:false}).limit(100),
-  state.client.from('case_followups').select('*')]);
+  need('c')||!serverCases?syncCases(full):skip,
+  small('n')?state.client.from('notifications').select('*',{count:'exact'}).not('read_at','is',null).order('created_at',{ascending:false}).order('id').limit(state.noticeHistoryLimit||30):skip,
+  small('p')?state.client.from('profiles').select('id,display_name,is_active,role'):skip,
+  small('t')?state.client.from('tasks').select('*,sent_by_me,task_assignments(*)').is('deleted_at',null).order('created_at',{ascending:false}):skip,
+  small('r')?state.client.from('report_approvals').select('*'):skip,
+  need('o')?loadSessionOutcomes():skip,
+  small('n')?state.client.from('notifications').select('*',{count:'exact'}).is('read_at',null).order('created_at',{ascending:false}).limit(100):skip,
+  small('f')?state.client.from('case_followups').select('*'):skip]);
  if(state.user?.id!==userId||sequence!==loadSequence)return;
- const snapshot=JSON.stringify([cases.data,notifications.data,profiles.data,tasks.data,reports.data,outcomes,unread.data,unread.count,notifications.count,followups.data]);
+ const failed=[cases,notifications,profiles,tasks,reports,unread,followups].some(x=>x?.error);
+ if(ver&&!failed){syncVersion=ver;if(full)lastFullSync=Date.now();}
+ const snapshot=JSON.stringify([cases?.data,notifications?.data,profiles?.data,tasks?.data,reports?.data,outcomes,unread?.data,unread?.count,notifications?.count,followups?.data].map((x,i)=>x??lastSnapParts[i]));
+ lastSnapParts=JSON.parse(snapshot);
  const changed=snapshot!==lastDataSnapshot;
  lastDataSnapshot=snapshot;
  if(background&&!changed)return;
  if(outcomes)sessionOutcomes=new Map(outcomes.map(item=>[outcomeKey(item.case_key,item.hearing_date),item]));
- if(cases.error)notify('تعذّر تحديث القضايا: '+cases.error.message,'error');else{state.cases=cases.data||[];state._allCases=null;applyViewAsCases();}
- void loadCircuitSettings();
- if(tasks.error)notify('تعذّر تحديث المهام: '+tasks.error.message,'error');else state.tasks=tasks.data||[];
- if(reports.error)console.warn('Report approvals:',reports.error);else state.reportApprovals=reports.data||[];
- if(notifications.error)console.warn('Notifications:',notifications.error);else {
+ if(cases){if(cases.error)notify('تعذّر تحديث القضايا: '+cases.error.message,'error');else{state.cases=cases.data||[];state._allCases=null;applyViewAsCases();}}
+ if(!background||full)void loadCircuitSettings();
+ if(tasks){if(tasks.error)notify('تعذّر تحديث المهام: '+tasks.error.message,'error');else state.tasks=tasks.data||[];}
+ if(reports){if(reports.error)console.warn('Report approvals:',reports.error);else state.reportApprovals=reports.data||[];}
+ if(notifications&&unread){if(notifications.error)console.warn('Notifications:',notifications.error);else {
   if(!unread.error){
    state.unreadCount=unread.count??0;
    state.hasMoreNoticeHistory=(notifications.count??0)>(notifications.data?.length??0);
    state.notifications=[...new Map([...(unread.data||[]),...(notifications.data||[]).filter(row=>row.read_at)].map(row=>[row.id,row])).values()];
   }
- }
- if(!profiles.error)state.profiles=profiles.data||[];
- if(!followups.error)state.followups=new Map((followups.data||[]).map(f=>[f.case_id,f]));
+ }}
+ if(profiles&&!profiles.error)state.profiles=profiles.data||[];
+ if(followups&&!followups.error)state.followups=new Map((followups.data||[]).map(f=>[f.case_id,f]));
  void loadMemoryFlags();void loadPrepOutcomes();
  if(background&&state.screen==='diwan'){refreshDiwanNotifications();return;}
  if(!background||(!state.form&&!bulkEntry&&!state.taskForm&&!document.activeElement?.closest('#session-outcome-form')))render();
 }
+let lastSnapParts=[];
 async function refreshProfile(){try{await loadProfile();if(state.profile?.is_active)state.booting=true;render();if(state.profile?.is_active){try{await loadAll();}finally{state.booting=false;}render();subscribeChanges();registerPushWorker();openNotificationLink();}}catch(e){state.booting=false;notify(e.message,'error');}}
 async function init(){if(DEMO){
   // إزالة جميع بيانات المعاينة القديمة مرة واحدة بعد الترقية.
@@ -2612,7 +2649,7 @@ async function refreshInBackground(){
  try{await loadAll({background:true});}finally{backgroundRefreshRunning=false;}
 }
 if(!DEMO){
- window.setInterval(refreshInBackground,4000);
+ window.setInterval(()=>{if(document.visibilityState==='visible')refreshInBackground();},10000);
  window.setInterval(refreshCaseAssignments,11000);
  document.addEventListener('visibilitychange',refreshCaseAssignments);
  document.addEventListener('visibilitychange',refreshInBackground);

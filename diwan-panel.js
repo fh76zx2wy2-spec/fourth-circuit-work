@@ -1,4 +1,4 @@
-import {mountDiwanWorkspace} from './diwan/workspace.js?v=1';
+import {mountDiwanWorkspace} from './diwan/workspace.js?v=2';
 import {addPasskeySettings,addPasskeyUnlock} from './diwan/passkeys.js?v=1';
 
 const gateLabels = {
