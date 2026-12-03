@@ -1994,8 +1994,9 @@ function syncTaskProposalField(){
 function taskRow(t,expanded=false){
  const assignments=t.task_assignments||[];
  const status=taskState(t);
- const returned=assignments.some(a=>a.attempt>0&&!a.executed_at);
- const statusLabel=status==='pending'?'تم التنفيذ · بانتظار التأكيد':status==='open'&&returned?'أُعيدت للاستكمال':taskStates[status];
+ const edited=a=>t.reopened_at&&a.attempt>0&&!a.executed_at&&!a.return_reason;
+ const returned=assignments.some(a=>a.attempt>0&&!a.executed_at&&!edited(a));
+ const statusLabel=status==='pending'?'تم التنفيذ · بانتظار التأكيد':status==='open'&&assignments.some(edited)?'معدّلة':status==='open'&&returned?'أُعيدت للاستكمال':taskStates[status];
  return `<details class="task-compact" data-task-card="${esc(t.id)}" ${expanded||expandedTaskCards.has(t.id)?'open':''}>
  <summary><strong>${esc(t.title)}</strong>${t.source==='email'?`<span class="task-source-badge" title="وصلت من البريد">📧 من البريد</span>`:''}<span class="task-card-assignees">${esc(assignments.map(a=>a.assignee_name).join('، ')||'لم يُحدد المكلف')}</span>
  <span class="task-card-status" data-state="${status}">${statusLabel}</span></summary>
@@ -2007,7 +2008,7 @@ function taskRow(t,expanded=false){
  <div class="task-meta"><span>أرسلها: ${mailboxTask(t)?'البريد':esc(profileName(t.created_by))}</span>${t.completion_mode==='any'?'<span>يكفي تنفيذ أحدهم</span>':''}<span>${esc(taskCategories[t.category]||'أخرى')}</span>${t.case_number?`<span>رقم القضية: ${caseNumberButton(t.case_number)}</span>`:''}${t.due_date?`<span>الموعد: ${hijri(t.due_date)}</span>`:''}</div>
  ${assignments.map(a=>{
   const button=(action,label)=>`<button type="button" class="btn btn-small btn-soft" data-task-transition="${action}" data-task-id="${esc(t.id)}" data-assignee="${esc(a.assignee_id)}">${label}</button>`;
-  return `<div class="task-card-assignment"><strong>${esc(a.assignee_name)} · ${a.executed_at&&!a.confirmed_at?'تم التنفيذ · بانتظار التأكيد':a.attempt>0&&!a.executed_at?'أُعيدت للاستكمال':taskStates[assignmentState(a)]}</strong>
+  return `<div class="task-card-assignment"><strong>${esc(a.assignee_name)} · ${a.executed_at&&!a.confirmed_at?'تم التنفيذ · بانتظار التأكيد':edited(a)?'معدّلة':a.attempt>0&&!a.executed_at?'أُعيدت للاستكمال':taskStates[assignmentState(a)]}</strong>
   <div class="task-meta"><span>الإسناد: ${stamp(a.assigned_at)}</span>${a.executed_at?`<span>التنفيذ: ${stamp(a.executed_at)}</span>`:''}${a.confirmed_at?`<span>التأكيد: ${stamp(a.confirmed_at)}</span>`:''}</div>
   ${a.return_reason&&!a.executed_at?`<div class="task-note returned"><strong>سبب الإعادة:</strong> ${esc(a.return_reason)}</div>`:''}
   ${a.execution_note&&a.executed_at&&!(profileRole(a.assignee_id)==='judge'&&t.judge_directive&&!isJudge())?`<div class="task-note"><strong>${profileRole(a.assignee_id)==='judge'?'توجيه القاضي':'رسالة التنفيذ'}:</strong> ${esc(a.execution_note)}</div>`:''}
