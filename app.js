@@ -2633,7 +2633,7 @@ async function loadAll({background=false}={}){if(DEMO){render();return;}if(!stat
  if(outcomes)sessionOutcomes=new Map(outcomes.map(item=>[outcomeKey(item.case_key,item.hearing_date),item]));
  if(cases){if(cases.error)notify('تعذّر تحديث القضايا: '+cases.error.message,'error');else{state.cases=cases.data||[];state._allCases=null;applyViewAsCases();}}
  if(!background||full)void loadCircuitSettings();
- if(tasks){if(tasks.error)notify('تعذّر تحديث المهام: '+tasks.error.message,'error');else state.tasks=tasks.data||[];}
+ if(tasks){if(tasks.error)notify('تعذّر تحديث المهام: '+tasks.error.message,'error');else state.tasks=sortTasksByRecency(tasks.data||[]);}
  if(reports){if(reports.error)console.warn('Report approvals:',reports.error);else state.reportApprovals=reports.data||[];}
  if(notifications&&unread){if(notifications.error)console.warn('Notifications:',notifications.error);else {
   if(!unread.error){
@@ -2649,6 +2649,9 @@ async function loadAll({background=false}={}){if(DEMO){render();return;}if(!stat
  if(!background||(!state.form&&!bulkEntry&&!state.taskForm&&!document.activeElement?.closest('#session-outcome-form')))render();
 }
 let lastSnapParts=[];
+// المهمة المعدّلة بعد إنجازها تُعامل كأنها أُرسلت للتو: تصعد لأعلى القائمة عند الجميع.
+const taskRecency=t=>{const c=t.created_at||'',r=t.reopened_at||'';return r>c?r:c;};
+function sortTasksByRecency(list){return [...list].sort((a,b)=>taskRecency(b).localeCompare(taskRecency(a)));}
 async function refreshProfile(){try{await loadProfile();if(state.profile?.is_active)state.booting=true;render();if(state.profile?.is_active){try{await loadAll();}finally{state.booting=false;}render();subscribeChanges();registerPushWorker();openNotificationLink();}}catch(e){state.booting=false;notify(e.message,'error');}}
 async function init(){if(DEMO){
   // إزالة جميع بيانات المعاينة القديمة مرة واحدة بعد الترقية.
