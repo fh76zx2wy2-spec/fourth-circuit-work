@@ -806,3 +806,8 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 .workday-tab small.none{color:#9aa8a4;font-weight:500}
 /* iOS: خط 16px في حقول النوافذ يمنع التكبير التلقائي وقفز الصفحة عند الكتابة */
 @media (max-width:760px){.modal .input,.modal textarea,.modal select,.modal input[type=text],.modal input[type=search]{font-size:16px}}
+/* الحماية والتحديثات */
+.settings-row small.settings-note{display:block;font-size:.78rem;color:var(--muted,#6b7a76);font-weight:400;margin-top:2px}
+.settings-row .status-ok{color:#0c886d;font-size:.85rem;font-weight:600;white-space:nowrap}
+.settings-row .status-warn{color:#b4531a;font-size:.85rem;font-weight:600;white-space:nowrap}
+.settings-row>span:has(.settings-note){white-space:normal}

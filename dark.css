@@ -495,6 +495,9 @@ html[data-theme="dark"] .leave-banner{background:#33281a;color:#dbbda1}
 html[data-theme="dark"] .leave-pick select{border:1px solid var(--border);background:#131817}
 html[data-theme="dark"] .leave-dow{color:var(--green,#a5ddd1)}
 html[data-theme="dark"] .workday-tab small.none{color:#9aa8a4}
+html[data-theme="dark"] .settings-row small.settings-note{color:var(--muted,#a3aeab)}
+html[data-theme="dark"] .settings-row .status-ok{color:#a5ddd1}
+html[data-theme="dark"] .settings-row .status-warn{color:#d3a68c}
 /* diwan/workspace.css */
 html[data-theme="dark"] #diwan-slot .diwan-page-head p{color:var(--muted)}
 html[data-theme="dark"] #diwan-slot .diwan-status{color:var(--text)}
