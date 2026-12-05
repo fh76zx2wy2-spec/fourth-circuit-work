@@ -299,6 +299,9 @@ export function Index() {
     return blob;
   }
   function downloadImage(blob: Blob) {
+    // في الآيفون: تُعرض الصورة فوق الصفحة لتُحفظ بالضغط المطوّل («حفظ في الصور») بدل التنزيل.
+    const g = globalThis as { __IOS?: () => boolean; __showImg?: (b: Blob) => void };
+    if (g.__IOS?.() && g.__showImg) { g.__showImg(blob); return; }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
