@@ -294,6 +294,8 @@ export function Index() {
     await document.fonts.ready;
     const { toBlob } = await import("html-to-image");
     const opts = { pixelRatio: 2, cacheBust: true, width: node.offsetWidth, height: node.offsetHeight, fontEmbedCSS: await exportFontCSS() };
+    // سفاري الآيفون لا يرسم الخطوط في أول تصدير: تصديران تمهيديان ثم المعتمد.
+    if ((globalThis as { __IOS?: () => boolean }).__IOS?.()) { await toBlob(node, opts); await toBlob(node, opts); }
     const blob = await toBlob(node, opts);
     if (!blob) throw new Error("empty");
     return blob;
@@ -714,7 +716,7 @@ const ExportCard = forwardRef<HTMLDivElement, { hearings: Hearing[]; date?: stri
             </div>}
           </div>
 
-          {hearings.length === 0 ? <div className="mt-10 rounded-2xl border-2 border-dashed border-gold bg-card px-8 py-16 text-center text-3xl font-bold text-navy">لا توجد جلسات منظورة لهذا اليوم</div> : <>
+          {hearings.length === 0 ? <div className="rounded-2xl border-2 border-dashed border-gold bg-card text-center font-bold text-navy" style={{ marginTop: "48px", marginBottom: "16px", padding: "72px 32px", fontSize: "34px", lineHeight: 1.6 }}>لا توجد جلسات منظورة لهذا اليوم</div> : <>
           <table className="mt-8 w-full border-collapse text-xl">
             <thead>
               <tr className="bg-navy text-primary-foreground">
