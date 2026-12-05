@@ -381,7 +381,10 @@ export function Index() {
           <Panel icon={<Clock className="size-5" />} title="الجلسات وأوقاتها">
             {!hearings.length && (
               <p className="rounded-xl border border-dashed border-gold bg-accent/40 p-4 text-center text-sm text-muted-foreground">
-                {canManageHearings ? "لا توجد جلسات بعد. أضف الجلسات واحدةً واحدة." : "لم يضف المشرف جلسات اليوم بعد."}
+                {typeof (globalThis as { __organizerHearings?: unknown }).__organizerHearings === "function" &&
+                  !((globalThis as { __organizerHearings: (d: string) => unknown[] }).__organizerHearings(data.selectedDate) || []).length
+                  ? "لا توجد جلسات منظورة لهذا اليوم."
+                  : canManageHearings ? "لا توجد جلسات بعد. أضف الجلسات واحدةً واحدة." : "لم يضف المشرف جلسات اليوم بعد."}
               </p>
             )}
             <ol className="space-y-2">

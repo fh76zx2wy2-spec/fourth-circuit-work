@@ -498,6 +498,13 @@ html[data-theme="dark"] .workday-tab small.none{color:#9aa8a4}
 html[data-theme="dark"] .settings-row small.settings-note{color:var(--muted,#a3aeab)}
 html[data-theme="dark"] .settings-row .status-ok{color:#a5ddd1}
 html[data-theme="dark"] .settings-row .status-warn{color:#d3a68c}
+html[data-theme="dark"] .day-sort>span{color:var(--muted)}
+html[data-theme="dark"] .day-sort button{border:1px solid var(--border);background:var(--surface);color:var(--muted)}
+html[data-theme="dark"] .day-sort button[aria-checked=true]{background:var(--brown);border-color:var(--brown);color:#fff}
+html[data-theme="dark"] .sort-chips span{color:var(--muted);background:var(--soft,#1b2623)}
+html[data-theme="dark"] .sort-chips b{color:var(--ink,#cfdedb)}
+html[data-theme="dark"] .sort-group>h4{color:#b1e2d8}
+html[data-theme="dark"] .sort-group>h4 span{color:var(--muted)}
 /* diwan/workspace.css */
 html[data-theme="dark"] #diwan-slot .diwan-page-head p{color:var(--muted)}
 html[data-theme="dark"] #diwan-slot .diwan-status{color:var(--text)}
