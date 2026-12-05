@@ -283,6 +283,9 @@ export function Index() {
   const filename = `توزيع-جلسات-الدائرة-الرابعة-${date}.png`;
   const canManageHearings = remoteReady && (profile?.role === "admin" || profile?.can_approve === true);
   const shareReady = preparedShare?.day === day && preparedShare.date === date;
+  // يوم بلا جلسات في المنظم: تُحفظ صورة بنفس التصميم مكتوب فيها «لا توجد جلسات منظورة لهذا اليوم».
+  const organizerDay = (globalThis as { __organizerHearings?: (d: string) => unknown[] }).__organizerHearings;
+  const noSessions = workday && !hearings.length && typeof organizerDay === "function" && !(organizerDay(date) || []).length;
 
   async function renderPng(): Promise<Blob> {
     const node = cardRef.current;
@@ -304,7 +307,7 @@ export function Index() {
   async function save() {
     setBusy("save"); setMsg(null);
     try {
-      await saveRemote(statuses[date] ?? "draft");
+      if (!noSessions) await saveRemote(statuses[date] ?? "draft");
       downloadImage(await renderPng());
       setMsg({ ok: true, text: "تم حفظ الصورة بنجاح." });
     } catch {
@@ -492,7 +495,7 @@ export function Index() {
           {storageWarning && <Alert tone="error">تعذّر تحميل بيانات توزيع الجلسات. لا تعتمد التعديل قبل عودة الاتصال ونجاح الحفظ.</Alert>}
 
           <div className="hidden lg:flex flex-wrap gap-3">
-            <Actions {...{ distributed, ready, busy, draw, save, saveData: saveRemote, canApprove: canManageHearings, share: shareDistribution, shareReady, disabled: !hearings.length || !active.length || !remoteReady || !workday }} />
+            <Actions {...{ empty: noSessions, distributed, ready: ready || noSessions, busy, draw, save, saveData: saveRemote, canApprove: canManageHearings, share: shareDistribution, shareReady, disabled: (!hearings.length && !noSessions) || !active.length || !remoteReady || !workday }} />
           </div>
           {msg && <Alert tone={msg.ok ? "ok" : "error"}>{msg.text}</Alert>}
 
@@ -554,7 +557,7 @@ export function Index() {
 
         <section className="lg:sticky lg:top-4 space-y-3 min-w-0" aria-label="معاينة الصورة">
           <h2 className="text-sm font-semibold text-muted-foreground">معاينة الصورة المحفوظة</h2>
-          {ready ? (
+          {ready || noSessions ? (
             <ScaledPreview>
               <ExportCard ref={cardRef} hearings={sortChrono(hearings)} date={date} dates={dates} active={active} counts={counts} creator={creators[date] ?? profile?.display_name} />
             </ScaledPreview>
@@ -569,7 +572,7 @@ export function Index() {
       </main>
 
       <div className="lg:hidden fixed inset-x-0 bottom-[calc(71px+env(safe-area-inset-bottom))] z-20 border-t border-border bg-card/95 backdrop-blur p-3 grid grid-cols-2 gap-2">
-        <Actions {...{ distributed, ready, busy, draw, save, saveData: saveRemote, canApprove: canManageHearings, share: shareDistribution, shareReady, disabled: !hearings.length || !active.length || !remoteReady || !workday }} compact />
+        <Actions {...{ empty: noSessions, distributed, ready: ready || noSessions, busy, draw, save, saveData: saveRemote, canApprove: canManageHearings, share: shareDistribution, shareReady, disabled: (!hearings.length && !noSessions) || !active.length || !remoteReady || !workday }} compact />
       </div>
       {confirmRedistribution && <div className="fixed inset-0 z-50 grid place-items-center bg-navy-deep/60 p-4" role="dialog" aria-modal="true" aria-label="تأكيد إعادة التوزيع"><div className="w-full max-w-sm rounded-2xl bg-card p-5 text-center shadow-xl"><AlertTriangle className="mx-auto size-11 text-warning" /><h2 className="mt-3 text-base font-bold text-primary">هل أنت متأكد من إعادة التوزيع؟</h2><p className="mt-2 text-sm text-muted-foreground">سيُعاد توزيع جميع جلسات اليوم من جديد.</p><div className="mt-5 grid grid-cols-2 gap-2"><button type="button" onClick={() => { setConfirmRedistribution(false); performDraw(); }} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">نعم، أعد التوزيع</button><button type="button" onClick={() => setConfirmRedistribution(false)} className="rounded-xl border border-border px-4 py-2 text-sm">إلغاء</button></div></div></div>}
       {swapTarget && <div className="fixed inset-0 z-50 grid place-items-center bg-navy-deep/60 p-4" role="dialog" aria-modal="true" aria-label="اعتذار أو تبديل"><div className="w-full max-w-md rounded-2xl bg-card p-5 shadow-xl"><h2 className="text-lg font-bold text-primary">اعتذار / تبديل</h2><p className="mt-1 text-sm text-muted-foreground">الموظف الأصلي: {swapTarget.originalClerk ?? swapTarget.clerk}</p><label className="mt-4 block text-sm font-medium">الموظف البديل<select value={replacement} onChange={e => { setReplacement(e.target.value); setSwapError(""); }} className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3"><option value="">اختر البديل</option>{active.filter(name => name !== (swapTarget.originalClerk ?? swapTarget.clerk)).map(name => <option key={name}>{name}</option>)}</select></label><label className="mt-3 block text-sm font-medium">السبب (اختياري)<input value={swapReason} onChange={e => setSwapReason(e.target.value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) - (digit <= "٩" ? 0x660 : 0x6f0))))} maxLength={500} className="mt-1 h-11 w-full rounded-xl border border-input bg-card px-3" /></label>{!workday && <p className="mt-3 text-sm text-warning">الجمعة والسبت خارج أيام عمل الدائرة؛ اختر تاريخ يوم عمل أولًا.</p>}{swapError && <p role="alert" className="mt-3 text-sm text-destructive">{swapError}</p>}<div className="mt-5 flex gap-2"><button type="button" disabled={!replacement || swapBusy || !workday} onClick={() => void submitSwap()} className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-primary-foreground disabled:opacity-40">{swapBusy && <Loader2 className="size-4 animate-spin" />}{swapBusy ? "جارٍ الحفظ..." : "حفظ"}</button><button type="button" disabled={swapBusy} onClick={() => setSwapTarget(null)} className="rounded-xl border border-border px-4 py-2 disabled:opacity-40">إلغاء</button></div></div></div>}
@@ -577,10 +580,10 @@ export function Index() {
   );
 }
 
-function Actions(p: { distributed: boolean; ready: boolean; busy: string; disabled: boolean; draw: () => void; save: () => void; saveData: (status?: "draft" | "approved") => Promise<void>; canApprove: boolean; share: () => Promise<void>; shareReady: boolean; compact?: boolean }) {
+function Actions(p: { empty?: boolean; distributed: boolean; ready: boolean; busy: string; disabled: boolean; draw: () => void; save: () => void; saveData: (status?: "draft" | "approved") => Promise<void>; canApprove: boolean; share: () => Promise<void>; shareReady: boolean; compact?: boolean }) {
   return (
     <>
-      <button type="button" onClick={p.draw} disabled={p.disabled}
+      <button type="button" onClick={p.draw} disabled={p.disabled || p.empty}
         className={`${p.compact ? "col-span-2" : "flex-1"} inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 h-11 text-sm font-semibold shadow-card hover:brightness-110 active:scale-[0.98] disabled:opacity-40 transition`}>
         <Shuffle className="size-5" /> {p.distributed ? "إعادة التوزيع" : "توزيع الجلسات عشوائيًا"}
       </button>
@@ -589,9 +592,9 @@ function Actions(p: { distributed: boolean; ready: boolean; busy: string; disabl
         {p.busy === "save" ? <Loader2 className="size-5 animate-spin" /> : <Download className="size-5" />}
         حفظ الصورة
       </button>
-      {p.canApprove && <button type="button" onClick={() => void p.saveData("approved").catch(() => {})} disabled={!p.ready || p.disabled || !!p.busy}
+      {p.canApprove && <button type="button" onClick={() => void p.saveData("approved").catch(() => {})} disabled={!p.ready || p.disabled || !!p.busy || p.empty}
         className="inline-flex items-center justify-center rounded-xl bg-success px-4 h-11 text-sm font-bold text-white shadow-card hover:brightness-105 disabled:opacity-40">اعتماد جلسات اليوم</button>}
-      {p.canApprove && <button type="button" onClick={() => void p.share()} disabled={!p.ready || p.disabled || !!p.busy}
+      {p.canApprove && <button type="button" onClick={() => void p.share()} disabled={!p.ready || p.disabled || !!p.busy || p.empty}
         className="inline-flex items-center justify-center rounded-xl border border-gold px-3 h-11 text-sm font-bold text-primary disabled:opacity-40">
         {p.shareReady ? "إرسال الصورة" : "اعتماد وتجهيز الإرسال"}
       </button>}
@@ -703,11 +706,12 @@ const ExportCard = forwardRef<HTMLDivElement, { hearings: Hearing[]; date?: stri
             <h2 className="text-4xl font-bold text-navy">توزيع جلسات اليوم</h2>
             <p className="mt-4 text-2xl font-semibold">{dates.weekday} الموافق {dates.hijri}</p>
             <p className="mt-1 text-xl text-muted-foreground">{dates.greg}</p>
-            <div className="mx-auto mt-5 inline-flex items-center gap-3 rounded-full border-2 border-gold px-6 py-2 text-xl font-semibold">
+            {hearings.length > 0 && <div className="mx-auto mt-5 inline-flex items-center gap-3 rounded-full border-2 border-gold px-6 py-2 text-xl font-semibold">
               إجمالي الجلسات: <span className="text-navy text-2xl font-bold">{hearings.length}</span>
-            </div>
+            </div>}
           </div>
 
+          {hearings.length === 0 ? <div className="mt-10 rounded-2xl border-2 border-dashed border-gold bg-card px-8 py-16 text-center text-3xl font-bold text-navy">لا توجد جلسات منظورة لهذا اليوم</div> : <>
           <table className="mt-8 w-full border-collapse text-xl">
             <thead>
               <tr className="bg-navy text-primary-foreground">
@@ -740,6 +744,7 @@ const ExportCard = forwardRef<HTMLDivElement, { hearings: Hearing[]; date?: stri
               ))}
             </div>
           </div>
+          </>}
         </div>
         <div className="gold-rule" />
         <div className="py-4 text-center text-base text-muted-foreground">الدائرة العامة الرابعة — المحكمة العامة بأبي عريش{creator && <div style={{ fontSize: "14px", marginTop: "6px", opacity: 0.85 }}>أُنشئ الجدول بواسطة/ {(globalThis as { __hearingsCreatorName?: (n: string) => string }).__hearingsCreatorName?.(creator) ?? creator}</div>}</div>
