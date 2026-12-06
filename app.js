@@ -590,6 +590,8 @@ async function refreshCaseAssignments(){
     const item=latest.get(node.dataset.caseAssignee);
     if(item)node.textContent=latinDigits(assigneeLabel(item));
    }
+   // فرز «الموظف» يعتمد على التكليف، فيُعاد رسمه حين يصل التكليف أو يتغير.
+   if(isJudge()&&daySortMode()==='staff'){const sig=listForDate().map(c=>assigneeLabel(c)).join('|');if(sig!==staffSortSig){staffSortSig=sig;render();}}
   }
  }
 }
@@ -1154,7 +1156,7 @@ function pastDaySummary(list){
 }
 // ===== فرز قضايا اليوم (للقاضي): يجمع جلسات اليوم في مجموعات حسب نوع القضية أو عدد الجلسات أو الطول أو سبب الرفع =====
 const SORT_KEY='fourth-circuit-day-sort';
-const SORT_MODES=[['time','الترتيب الزمني'],['type','نوع القضية'],['count','عدد الجلسات'],['long','المطوّلة'],['reason','سبب الرفع']];
+const SORT_MODES=[['time','الترتيب الزمني'],['type','نوع القضية'],['count','عدد الجلسات'],['long','المطوّلة'],['reason','سبب الرفع'],['staff','الموظف']];
 let longCaseSet=null;
 function loadLongCases(){
  if(longCaseSet!==null||!state.client||!isJudge())return;
@@ -1177,11 +1179,12 @@ function sortGroupOf(c,mode){
   const hit=REASON_GROUPS.find(([,re])=>re.test(o));
   return hit?'رُفعت '+hit[0]:o?'أسباب أخرى':'لم يُحدد سبب الرفع';
  }
+ if(mode==='staff'){const a=assigneeLabel(c);return /^(لم يُحدد|جارٍ|تعذّر)/.test(a)?(a.startsWith('لم')?'لم يُحدد المكلف':'جارٍ التحقق من التكليف'):shortName(latinDigits(a));}
  if(mode==='time'){const m=minutesOf(c.session_time);if(m===null)return 'بلا وقت';const h=Math.floor(m/60);return `الساعة ${h>12?h-12:h||12} ${h>=12?'م':'ص'}`;}
  return '';
 }
 // اختيار فئة من شرائح الفرز: يعرض قضايا تلك الفئة وحدها، والضغط عليها مرة ثانية أو على «الكل» يرجع الجميع.
-let daySortPick=null;
+let daySortPick=null,staffSortSig='';
 function currentPick(mode){const d=state.historyDate||state.filterDate;return daySortPick&&daySortPick.mode===mode&&daySortPick.date===d?daySortPick.key:null;}
 function groupsOf(list,mode){
  const groups=new Map();
