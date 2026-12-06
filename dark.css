@@ -508,6 +508,8 @@ html[data-theme="dark"] .sort-chips button[aria-pressed="true"] b{color:#b1e2d8}
 html[data-theme="dark"] .sort-chips b{color:var(--ink,#cfdedb)}
 html[data-theme="dark"] .sort-group>h4{color:#b1e2d8}
 html[data-theme="dark"] .sort-group>h4 span{color:var(--muted)}
+html[data-theme="dark"] .case-open:hover,html[data-theme="dark"] .case-open:focus-visible{background:rgba(12,107,88,.06)}
+html[data-theme="dark"] .case-link{color:#b1e2d8}
 /* diwan/workspace.css */
 html[data-theme="dark"] #diwan-slot .diwan-page-head p{color:var(--muted)}
 html[data-theme="dark"] #diwan-slot .diwan-status{color:var(--text)}
