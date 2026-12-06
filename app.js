@@ -1113,7 +1113,6 @@ function sessionEnded(c,now=riyadhMinutes()){
 }
 // ترتيب الجلسة في اليوم بالمؤنث: الأولى … العاشرة، الحادية عشرة … العشرون.
 function dayOrdinal(n){const u=['','الأولى','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة'];if(n<=10)return u[n]||String(n);if(n===11)return 'الحادية عشرة';if(n<20)return u[n-10]+' عشرة';if(n===20)return 'العشرون';const t=n%10?(n%10===1?'الحادية':u[n%10])+' و':'';const tens={2:'العشرون',3:'الثلاثون',4:'الأربعون'}[Math.floor(n/10)];return tens?t+tens:String(n);}
-function sessionsWord(n){return n===1?'جلسة واحدة':n===2?'جلستان':n>=3&&n<=10?`${n} جلسات`:`${n} جلسة`;}
 function casesWord(n){return n===1?'قضية واحدة':n===2?'قضيتان':n>=3&&n<=10?`${n} قضايا`:`${n} قضية`;}
 function durationWord(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;const hs=h===1?'ساعة':h===2?'ساعتين':h?`${h} ساعات`:'';const ms=r===1?'دقيقة':r===2?'دقيقتين':r?`${r} دقيقة`:'';return [hs,ms].filter(Boolean).join(' و')||'أقل من دقيقة';}
 // عدّاد تنازلي لجلسات اليوم: المتبقي، الجلسة الحالية، ووقت انتهاء آخر جلسة.
