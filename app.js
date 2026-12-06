@@ -1002,7 +1002,7 @@ function weeklyPage(){
 
 // ================= الإعدادات =================
 // آخر إصدار من «مساعد تقاضي» (يُحدَّث مع كل إصدار جديد للإضافة).
-const EXTENSION_LATEST='1.14.5';
+const EXTENSION_LATEST='1.14.6';
 let systemStatus=null;
 async function loadSystemStatus(){
  if(!isJudge()||DEMO||!state.client)return;
@@ -2460,6 +2460,12 @@ window.taqadiBridge={
   const {data,error}=await state.client.from('case_requests').select('case_number').in('case_number',ns);
   if(error)return [];
   const have=new Set((data||[]).map(r=>r.case_number));return ns.filter(n=>!have.has(n));
+ },
+ async reportRun(log){
+  if(!state.client||!state.user)return {error:'غير مسجل الدخول'};
+  const device=/Windows/i.test(navigator.userAgent)?'Windows':/Mac/i.test(navigator.userAgent)?'Mac':'other';
+  const {error}=await state.client.rpc('report_run',{p_device:device,p_log:log||{}});
+  return error?{error:error.message}:{ok:true};
  },
  async saveRequests(rows){
   if(!state.client||!state.user)return {error:'غير مسجل الدخول في المنظم'};
