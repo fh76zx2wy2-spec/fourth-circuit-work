@@ -830,3 +830,4 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 .case-open:hover,.case-open:focus-visible{background:rgba(12,107,88,.06)}
 [data-open-party]{cursor:pointer}
 .case-link{color:#0c6b58;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.workday-tab.locked{opacity:.55;cursor:default;background:#f6f8f7}
