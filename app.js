@@ -2068,6 +2068,8 @@ function taskViewMembership(task){
  const sent=!mailboxTask(task)&&(state.viewAs?task.created_by===viewerId():(task.sent_by_me??(task.created_by===actorId())));
  const pending=a=>assignmentState(a)==='pending';
  if(!isJudge()&&sent&&task.sender_ack_at&&!mine)return {mine:false,sent:false,done:false,pending:false,all:false};
+ // المهمة المكتملة تختفي من عند الموظف فور اكتمالها، مرسلة كانت أو واردة.
+ if(!isJudge()&&taskComplete(task))return {mine:false,sent:false,done:false,pending:false,all:false};
  return {
   mine:!sent&&mine&&assignmentState(mine)==='open',
   sent,
@@ -2096,7 +2098,8 @@ function tasksPage(){
   const task=state.tasks.find(t=>t.id===state.focusedTaskId);
   return `<h1 class="heading">المهمة</h1><button type="button" class="btn btn-soft" data-nav="tasks">العودة إلى المهام</button><div class="tasks-list">${task?taskRow(task,true):'<p class="hint">هذه المهمة غير متاحة.</p>'}</div>`;
  }
- const lists=isJudge()?[...taskLists,['all','متابعة جميع المهام']]:taskLists;
+ const lists=isJudge()?[...taskLists,['all','متابعة جميع المهام']]:taskLists.filter(([k])=>k!=='done');
+ if(!isJudge()&&state.taskFilter==='done')state.taskFilter='mine';
  const counts={};
  for(const task of state.tasks){
   if(task.deleted_at)continue;
