@@ -1002,7 +1002,7 @@ function weeklyPage(){
 
 // ================= الإعدادات =================
 // آخر إصدار من «مساعد تقاضي» (يُحدَّث مع كل إصدار جديد للإضافة).
-const EXTENSION_LATEST='1.14.7';
+const EXTENSION_LATEST='1.14.8';
 let systemStatus=null;
 async function loadSystemStatus(){
  if(!isJudge()||DEMO||!state.client)return;
