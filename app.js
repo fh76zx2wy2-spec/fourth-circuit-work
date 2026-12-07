@@ -3092,3 +3092,20 @@ document.addEventListener('keydown',async e=>{
  closeModal();
  requestAnimationFrame(()=>document.querySelector(`.case-row[data-detail="${CSS.escape(id)}"],.sheet-row[data-detail="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center'}));
 });
+
+// تحديث تلقائي: إذا نُشر إصدار أحدث من المنظم أُعيد تحميل الصفحة عند أول لحظة هادئة، فلا يبقى جهاز على نسخة قديمة.
+(()=>{
+ const mine=(new URL(import.meta.url)).searchParams.get('v');
+ if(!mine)return;
+ let pending=false;
+ const quiet=()=>state.detailId===null&&!state.editingId&&!document.querySelector('.modal-backdrop')&&!(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+ const check=async()=>{
+  if(document.hidden&&!pending)return;
+  try{
+   if(!pending){const html=await (await fetch('index.html?t='+Date.now(),{cache:'no-store'})).text();const live=(html.match(/app\.js\?v=([\d.]+)/)||[])[1];pending=!!live&&live!==mine;}
+   if(pending&&quiet())location.reload();
+  }catch{}
+ };
+ setInterval(check,5*60*1000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void check();});
+})();
