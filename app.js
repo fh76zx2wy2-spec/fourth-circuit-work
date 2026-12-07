@@ -1140,7 +1140,7 @@ function sessionsCountdown(list,next,now){
  const lines=[];
  const hhmm=m=>tm(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
  if(firstStart!==null&&lastEnd!==null)lines.push(`مدة جلسات اليوم ${durationWord(lastEnd-firstStart)} (${esc(hhmm(firstStart))} – ${esc(hhmm(lastEnd))})`);
- if(current)lines.push(`الآن: الجلسة ${dayOrdinal(orderOf(current))} · القضية ${esc(latinDigits(current.case_number))} (${esc(tm(current.session_time))})`);
+ if(current)lines.push(staffLocked(current)?`الآن: الجلسة ${dayOrdinal(orderOf(current))} (${esc(tm(current.session_time))})`:`الآن: الجلسة ${dayOrdinal(orderOf(current))} · القضية ${esc(latinDigits(current.case_number))} (${esc(tm(current.session_time))})`);
  if(upcoming)lines.push(`الجلسة ${dayOrdinal(orderOf(upcoming))} ${esc(tm(upcoming.session_time))} · بعد ${durationWord(minutesOf(upcoming.session_time)-now)}`);
  if(remaining&&lastEnd!==null&&lastEnd>now)lines.push(`تنتهي آخر جلسة ${esc(tm(String(Math.floor(lastEnd/60)).padStart(2,'0')+':'+String(lastEnd%60).padStart(2,'0')))} · بعد ${durationWord(lastEnd-now)}`);
  return `<div class="sessions-countdown"><div class="countdown-top"><span class="countdown-big">${big}</span>${notStarted?'':`<span class="countdown-pct">${done} انتهت</span>`}</div><div class="countdown-bar"><i style="width:${pct}%"></i></div>${lines.length?`<div class="countdown-lines">${lines.map(l=>`<span>${l}</span>`).join('')}</div>`:''}</div>`;
@@ -1250,7 +1250,10 @@ function approvalBadge(date){
 function approverLine(date){const rc=dayApproval(date);return rc?`<span class="byline">تم اعتمادها من قبل: ${esc(shortName(rc.confirmed_by_name||'')||'الموظف')}</span>`:'';}
 // ترتيب الجلسة في يومها حسب وقت تقاضي: «1 من 5».
 function sessionOrdinal(c){if(!c.session_date)return '';const day=state.cases.filter(x=>x.session_date===c.session_date&&!x.deleted_at).sort((a,b)=>String(a.session_time||'99').localeCompare(String(b.session_time||'99'))||String(a.case_number).localeCompare(String(b.case_number)));const i=day.findIndex(x=>x.id===c.id);return i<0?'':`<span class="session-ordinal">${i+1} من ${day.length}</span>`;}
-function caseRow(c){const item=priorOutcome(c);return `<article class="case-row" data-case-session-time="${esc(c.session_time)}" data-detail="${esc(c.id)}" role="button" tabindex="0" aria-label="فتح القضية ${esc(c.case_number||'')}"><div class="case-time-slot">${sessionOrdinal(c)}<div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}<span class="current-session-label" hidden>موعدها الآن</span></div><div class="case-content"><div class="case-title">${esc(c.case_type||'قضية دون تصنيف')} ${approvalBadge(c.session_date)}</div><div class="case-sub"><span>رقم ${caseNumberButton(c.case_number)}</span><span>${esc(short(c.plaintiffs,34))} × ${esc(short(c.defendants,34))}</span>${sessionNumberBadge(c)}${followupBadge(c)}${memoryBadge(c)}${approverLine(c.session_date)}</div><div class="case-assignee"><span aria-hidden="true">👤</span> <span data-case-assignee="${esc(c.id)}">${esc(assigneeLabel(c))}</span></div>${item?.outcome?`<div class="case-assignee">${outcomeLabel(item)}: ${esc(item.outcome)}</div>`:''}${prepOutcomeLine(c)}</div><div class="case-row-actions"><button class="btn btn-small btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></article>`;}
+// بعد اعتماد جلسات اليوم يرى الموظف ترتيب الجلسة ووقتها فقط، وتُحجب عنه بقية بياناتها.
+function staffLocked(c){return !!c&&!isJudge()&&!!dayApproval(c.session_date);}
+function lockedRow(c){return `<article class="case-row locked-row" aria-label="جلسة معتمدة"><div class="case-time-slot">${sessionOrdinal(c)}<div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}</div><div class="case-content"><div class="case-title">جلسة ${approvalBadge(c.session_date)}</div></div></article>`;}
+function caseRow(c){if(staffLocked(c))return lockedRow(c);const item=priorOutcome(c);return `<article class="case-row" data-case-session-time="${esc(c.session_time)}" data-detail="${esc(c.id)}" role="button" tabindex="0" aria-label="فتح القضية ${esc(c.case_number||'')}"><div class="case-time-slot">${sessionOrdinal(c)}<div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}<span class="current-session-label" hidden>موعدها الآن</span></div><div class="case-content"><div class="case-title">${esc(c.case_type||'قضية دون تصنيف')} ${approvalBadge(c.session_date)}</div><div class="case-sub"><span>رقم ${caseNumberButton(c.case_number)}</span><span>${esc(short(c.plaintiffs,34))} × ${esc(short(c.defendants,34))}</span>${sessionNumberBadge(c)}${followupBadge(c)}${memoryBadge(c)}${approverLine(c.session_date)}</div><div class="case-assignee"><span aria-hidden="true">👤</span> <span data-case-assignee="${esc(c.id)}">${esc(assigneeLabel(c))}</span></div>${item?.outcome?`<div class="case-assignee">${outcomeLabel(item)}: ${esc(item.outcome)}</div>`:''}${prepOutcomeLine(c)}</div><div class="case-row-actions"><button class="btn btn-small btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></article>`;}
 function emptyState(){return `<div class="card empty"><span class="empty-icon">▤</span><b>لا توجد جلسات هذا اليوم</b></div>`;}
 function sessionsPage(){
  const report=state.screen==='poster';
@@ -1727,6 +1730,7 @@ function refreshPreparationPanel(){
  if(panel&&isJudge())panel.outerHTML=preparationPanel();
 }
 async function openCaseDetail(caseId){
+ if(staffLocked(state.cases.find(x=>x.id===caseId)))return;
  state.detailId=caseId;
  state.showSource=false;
  casePreparation=null;
