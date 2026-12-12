@@ -983,7 +983,16 @@ export function mountDiwanWorkspace(root, request, signal) {
     }
     draft=[];element('input').value='';element('preview').innerHTML='';element('search').value='';show('cases');
   }
-  function exportData(){let blob=new Blob([JSON.stringify({schemaVersion:1,exportedAt:new Date().toISOString(),cases:records},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='case-register-backup.json';a.click();URL.revokeObjectURL(a.href)}
+  // اسم ملف النسخة بتاريخ اليوم الهجري (توقيت الرياض)، مثل «5 رجب».
+  function hijriFileName(){
+    try{
+      const p=new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',timeZone:'Asia/Riyadh'}).formatToParts(new Date());
+      const d=p.find(x=>x.type==='day')?.value,m=p.find(x=>x.type==='month')?.value;
+      if(d&&m)return `${Number(d)} ${m}`;
+    }catch{}
+    return 'ديوان القضايا '+new Date().toISOString().slice(0,10);
+  }
+  function exportData(){let blob=new Blob([JSON.stringify({schemaVersion:1,exportedAt:new Date().toISOString(),cases:records},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=hijriFileName()+'.json';a.click();URL.revokeObjectURL(a.href)}
   async function importData(e){
     if(!ready){alert('سجّل الدخول أولًا لاستيراد نسخة إلى حسابك السحابي.');e.target.value='';return}
     try{

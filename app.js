@@ -1,5 +1,5 @@
 import {addPasskeySettings,addPasskeyUnlock} from './diwan/passkeys.js?v=2';
-import {canShowDiwan, loadDiwanAccess, mountDiwan} from './diwan-panel.js?v=5.0.41';
+import {canShowDiwan, loadDiwanAccess, mountDiwan} from './diwan-panel.js?v=5.0.42';
 /* تنظيم أعمال الدائرة الرابعة: GitHub Pages frontend + restricted Supabase backend */
 const CONFIG = window.APP_CONFIG || {};
 const DEMO = !CONFIG.supabaseUrl || !CONFIG.supabasePublishableKey;
