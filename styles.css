@@ -840,3 +840,5 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 .study-box>summary b{color:#0c6b58;margin-inline-start:4px}
 .study-list li{padding:10px 8px}
 .study-why{margin:6px 0 0;font-size:13px;line-height:1.7;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+.study-next{display:inline-block;margin-top:4px;font-size:13.5px;font-weight:700;color:#0c6b58}
