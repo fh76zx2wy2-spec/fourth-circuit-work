@@ -834,3 +834,9 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 
 .case-row.locked-row{cursor:default}
 .case-row.locked-row .case-title{color:var(--muted)}
+
+.study-box{margin-top:10px;border-top:1px dashed var(--line,#e3e8e6);padding-top:8px}
+.study-box>summary{cursor:pointer;font-size:14px;color:var(--muted);list-style:none}
+.study-box>summary b{color:#0c6b58;margin-inline-start:4px}
+.study-list li{padding:10px 8px}
+.study-why{margin:6px 0 0;font-size:13px;line-height:1.7;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

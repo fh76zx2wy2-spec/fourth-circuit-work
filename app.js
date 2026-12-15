@@ -1937,7 +1937,42 @@ function lessonsBlock(lessons,category){
 }
 function memorySearchBox(){
  if(!isJudge())return '';
- return `<details class="memory-search"><summary>🔎 ذاكرة القضايا</summary><input type="search" class="search" data-memory-search placeholder="اسم طرف، أو رقم هوية، أو رقم قضية…"/><div id="memory-results" class="memory-results"><p class="muted">يبحث في كل القضايا التي مرت على الدائرة، ولا يراه غيرك.</p></div></details>`;
+ return `<details class="memory-search"><summary>🔎 ذاكرة القضايا</summary><input type="search" class="search" data-memory-search placeholder="اسم طرف، أو رقم هوية، أو رقم قضية…"/><div id="memory-results" class="memory-results"><p class="muted">يبحث في كل القضايا التي مرت على الدائرة، ولا يراه غيرك.</p></div><details class="study-box" data-study-box><summary>القضايا المرفوعة للدراسة${studyState.list?` <b>${studyState.list.length}</b>`:''}</summary><div id="study-list">${studyListHtml()}</div></details></details>`;
+}
+// القضايا المرفوعة للدراسة: آخر جلسة مضبوطة لها انتهت بقرار الدائرة رفعها للدراسة، ولم يصدر فيها حكم.
+// يُعتمد آخر قرار للدائرة في الضبط، فلو رُفعت للدراسة ثم قررت الدائرة شيئًا آخر في الجلسة نفسها لا تُحسب.
+const studyState={list:null,loading:false};
+function studyDecision(tail){
+ // يُؤخذ آخر «رفع الجلسة» في الضبط: إن ذُكر معه سبب الدراسة فهي مرفوعة للدراسة،
+ // وإن جاء مجردًا («رفعت الجلسة»، «رفع الجلسة لذلك») يُنظر في تعليل الدائرة الذي قبله مباشرة.
+ const t=String(tail||'').replace(/\s+/g,' ');
+ let i=-1;for(const m of t.matchAll(/رفع(?:ت)?\s+(?:الجلسة|القضية)/g))i=m.index;
+ if(i<0)return null;
+ const rest=t.slice(i),end=rest.search(/[،.]\s*(?:وختمت|وكان ختامها|وبذلك|والله|وبالله)|\.\s*$/);
+ const after=end>0?rest.slice(0,end):rest.slice(0,200);
+ if(/دراس|تأمل/.test(after))return clip(t,i,after);
+ if(!/^رفع(?:ت)?\s+(?:الجلسة|القضية)\s*(?:لذلك|لأجل ذلك|$|[،.]|وختمت|وكان)/.test(after))return null;
+ const base=Math.max(0,i-450);let cut=base;
+ for(const m of t.slice(base,i).matchAll(/هكذا\s+\S+|أ\.هـ|["”]/g))cut=base+m.index+m[0].length;
+ const before=t.slice(cut,i);
+ return /دراس|تأمل/.test(before)?clip(t,cut,t.slice(cut,i)+after):null;
+}
+function clip(t,start,text){return String(text).replace(/^[\s،.]+/,'').trim();}
+async function loadStudyCases(){
+ if(!state.client||studyState.loading)return;
+ studyState.loading=true;
+ const {data,error}=await state.client.rpc('study_cases');
+ studyState.loading=false;
+ if(error){studyState.list=[];studyState.error=error.message;}
+ else studyState.list=(data||[]).filter(r=>!r.judged).map(r=>({...r,decision:studyDecision(r.tail)})).filter(r=>r.decision).sort((a,b)=>String(b.last_key).localeCompare(String(a.last_key)));
+ const box=$('#study-list');if(box)box.innerHTML=studyListHtml();
+ const sum=document.querySelector('[data-study-box] > summary');if(sum)sum.innerHTML=`القضايا المرفوعة للدراسة <b>${studyState.list.length}</b>`;
+}
+function studyListHtml(){
+ if(!studyState.list)return '<p class="muted">جارٍ الجمع…</p>';
+ if(studyState.error)return `<p class="muted">تعذر الجمع: ${esc(studyState.error)}</p>`;
+ if(!studyState.list.length)return '<p class="muted">لا توجد قضايا مرفوعة للدراسة حاليًا.</p>';
+ return `<ul class="memory-list study-list">${studyState.list.map(r=>`<li ${openCaseAttrs(r.case_number)}><b>${caseLink(r.case_number)}</b>${r.case_type?` · ${esc(r.case_type)}`:''}<br><small>${esc([r.plaintiffs,r.defendants].filter(Boolean).join(' × '))}</small><br><small>رُفعت للدراسة في جلسة ${hijriText(r.last_hijri)}${r.next_date?` · الجلسة القادمة ${hijriText(hijriFromIso(r.next_date))}`:' · لا جلسة قادمة مسجلة'}</small><p class="study-why">${esc(pii(r.decision))}</p></li>`).join('')}</ul>`;
 }
 function openPartySearch(q){
  if(!q)return;archiveCase=null;caseTrail.length=0;closeModal(false);
@@ -3074,6 +3109,7 @@ if(location.hash==='#hearings')state.screen='hearings';
 init();
 window.setInterval(()=>{updateClock();refreshDisplayWorkday();},1000);
 document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-past-sessions]'))pastSessionsOpen=e.target.open;},true);
+document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-study-box]')&&e.target.open)void loadStudyCases();},true);
 window.setInterval(()=>{
  if(!state.user||state.detailId||state.editorId||state.taskEditorId||!['dashboard','cases'].includes(state.screen))return;
  if(document.activeElement?.matches?.('input,textarea,select'))return;
