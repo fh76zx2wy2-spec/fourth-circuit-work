@@ -517,6 +517,7 @@ html[data-theme="dark"] .study-box>summary{color:var(--muted)}
 html[data-theme="dark"] .study-box>summary b{color:#b1e2d8}
 html[data-theme="dark"] .study-why{color:var(--muted)}
 html[data-theme="dark"] .study-next{color:#b1e2d8}
+html[data-theme="dark"] .study-stale{color:#d7bd96}
 /* diwan/workspace.css */
 html[data-theme="dark"] #diwan-slot .diwan-page-head p{color:var(--muted)}
 html[data-theme="dark"] #diwan-slot .diwan-status{color:var(--text)}

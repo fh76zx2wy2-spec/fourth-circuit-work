@@ -1964,7 +1964,7 @@ async function loadStudyCases(){
  const {data,error}=await state.client.rpc('study_cases');
  studyState.loading=false;
  if(error){studyState.list=[];studyState.error=error.message;}
- else studyState.list=(data||[]).filter(r=>!r.judged).map(r=>({...r,decision:studyDecision(r.tail)})).filter(r=>r.decision).sort((a,b)=>(a.next_date?0:1)-(b.next_date?0:1)||String(a.next_date||'').localeCompare(String(b.next_date||''))||String(b.last_key).localeCompare(String(a.last_key)));
+ else studyState.list=(data||[]).filter(r=>!r.judged).map(r=>({...r,decision:studyDecision(r.tail)})).filter(r=>r.decision).map(r=>{const h=r.last_past?hijriFromIso(r.last_past).split('/'):null;return {...r,stale:!!h&&`${h[2]}-${h[1]}-${h[0]}`>String(r.last_key)};}).sort((a,b)=>(a.next_date&&!a.stale?0:a.stale?2:1)-(b.next_date&&!b.stale?0:b.stale?2:1)||String(a.next_date||'').localeCompare(String(b.next_date||''))||String(b.last_key).localeCompare(String(a.last_key)));
  const box=$('#study-list');if(box)box.innerHTML=studyListHtml();
  const sum=document.querySelector('[data-study-box] > summary');if(sum)sum.innerHTML=`القضايا المرفوعة للدراسة <b>${studyState.list.length}</b>`;
 }
@@ -1972,7 +1972,7 @@ function studyListHtml(){
  if(!studyState.list)return '<p class="muted">جارٍ الجمع…</p>';
  if(studyState.error)return `<p class="muted">تعذر الجمع: ${esc(studyState.error)}</p>`;
  if(!studyState.list.length)return '<p class="muted">لا توجد قضايا مرفوعة للدراسة حاليًا.</p>';
- return `<ul class="memory-list study-list">${studyState.list.map(r=>`<li ${openCaseAttrs(r.case_number)}><b>${caseLink(r.case_number)}</b>${r.case_type?` · ${esc(r.case_type)}`:''}<br><small>${esc([r.plaintiffs,r.defendants].filter(Boolean).join(' × '))}</small><br><span class="study-next">${r.next_date?`الجلسة القادمة: ${hijriText(hijriFromIso(r.next_date))} · ${esc(daysLeftLabel(r.next_date))}`:'لا يوجد موعد جلسة قادمة مسجل'}</span><p class="study-why">${esc(pii(r.decision))}</p></li>`).join('')}</ul>`;
+ return `<ul class="memory-list study-list">${studyState.list.map(r=>`<li ${openCaseAttrs(r.case_number)}><b>${caseLink(r.case_number)}</b>${r.case_type?` · ${esc(r.case_type)}`:''}<br><small>${esc([r.plaintiffs,r.defendants].filter(Boolean).join(' × '))}</small><br>${r.stale?`<span class="study-stale">عُقدت بعدها جلسة في ${hijriText(hijriFromIso(r.last_past))} ولم يُسحب ضبطها بعد، فتحقق من حالتها</span>`:`<span class="study-next">${r.next_date?`الجلسة القادمة: ${hijriText(hijriFromIso(r.next_date))} · ${esc(daysLeftLabel(r.next_date))}`:'لا يوجد موعد جلسة قادمة مسجل'}</span>`}<p class="study-why">${esc(pii(r.decision))}</p></li>`).join('')}</ul>`;
 }
 function openPartySearch(q){
  if(!q)return;archiveCase=null;caseTrail.length=0;closeModal(false);
