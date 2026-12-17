@@ -11,7 +11,7 @@ import {
 import {
   type HistoryData, type DayRecord,
   blankDay, organizerDay, normalizeDay, isDate, dayIsFinal,
-  distributeFairly, assignAdditionalFairly, hasAssignmentSpacingConflict,
+  distributeFairly, assignAdditionalFairly, substitutesFor, hasAssignmentSpacingConflict,
 } from "@/lib/history";
 import { isSaudiWorkday } from "@/lib/domain";
 import { apologyErrorMessage, deleteDay, exportDatabaseBackup, getProfile, loadEmployees, loadHistory, loadWeeklySummary, restoreDatabaseBackup, saveApology, saveDay, saveErrorMessage, signOut, type DbEmployee, type Profile, type WeeklyRow } from "@/lib/repository";
@@ -88,6 +88,12 @@ export function Index() {
   const ready = dayIsFinal(day);
   const vals = Object.values(counts);
   const balanced = vals.length ? Math.max(...vals) - Math.min(...vals) <= 1 : false;
+  // البديل لكل جلسة (يبدأ العمل به من 18/12/2026).
+  const subs = useMemo(() => {
+    const ordered = sortChrono(hearings);
+    const list = distributed && date >= "2026-12-18" ? substitutesFor(date, ordered.map(h => h.clerk)) : [];
+    return new Map(ordered.map((h, i) => [h.id, list[i] ?? null]));
+  }, [hearings, distributed, date]);
   const spacingConflict = distributed && hasAssignmentSpacingConflict(hearings.map(hearing => hearing.clerk).filter((name): name is string => Boolean(name)));
   const workday = isSaudiWorkday(date);
   const savedDates = useMemo(() => Object.keys(versions).sort((a, b) => b.localeCompare(a)), [versions]);
@@ -432,6 +438,7 @@ export function Index() {
                         {active.map((c) => <option key={c} value={c}>{c}</option>)}
                       </Select>
                     ) : <span className="text-xs text-muted-foreground px-2">لم يُوزَّع بعد</span>}
+                    {distributed && h.clerk && subs.get(h.id) && <span className="mt-1 block px-1 text-[11px] text-muted-foreground">البديل: {subs.get(h.id)}</span>}
                     {distributed && h.clerk && <button type="button" onClick={() => { setSwapTarget(h); setReplacement(""); setSwapReason(""); setSwapError(""); }} className="mt-1 inline-flex items-center gap-1 text-[11px] text-primary underline"><ArrowLeftRight className="size-3" /> اعتذار / تبديل</button>}
                   </div>
                 </li>
@@ -564,7 +571,7 @@ export function Index() {
           <h2 className="text-sm font-semibold text-muted-foreground">معاينة الصورة المحفوظة</h2>
           {ready || noSessions ? (
             <ScaledPreview>
-              <ExportCard ref={cardRef} hearings={sortChrono(hearings)} date={date} dates={dates} active={active} counts={counts} creator={creators[date] ?? profile?.display_name} />
+              <ExportCard ref={cardRef} hearings={sortChrono(hearings)} subs={subs} date={date} dates={dates} active={active} counts={counts} creator={creators[date] ?? profile?.display_name} />
             </ScaledPreview>
           ) : (
             <div className="rounded-2xl border-2 border-dashed border-gold/60 bg-card p-10 text-center shadow-card">
@@ -694,8 +701,8 @@ function Arches({ className }: { className?: string }) {
   );
 }
 
-const ExportCard = forwardRef<HTMLDivElement, { hearings: Hearing[]; date?: string; dates: { weekday: string; hijri: string; greg: string }; active: string[]; counts: Record<string, number>; creator?: string }>(
-  function ExportCard({ hearings, date, dates, active, counts, creator }, ref) {
+const ExportCard = forwardRef<HTMLDivElement, { hearings: Hearing[]; subs?: Map<string, string | null>; date?: string; dates: { weekday: string; hijri: string; greg: string }; active: string[]; counts: Record<string, number>; creator?: string }>(
+  function ExportCard({ hearings, subs, date, dates, active, counts, creator }, ref) {
     const caseNos = (globalThis as { __organizerCaseNumbers?: (d: string, h: Hearing[]) => string[] }).__organizerCaseNumbers?.(date ?? "", hearings) ?? [];
     return (
       <div ref={ref} id="export-card" dir="rtl" className="bg-parchment text-navy-deep font-sans" style={{ width: CARD_W }}>
@@ -730,7 +737,7 @@ const ExportCard = forwardRef<HTMLDivElement, { hearings: Hearing[]; date?: stri
               {hearings.map((h, i) => (
                 <tr key={h.id} className={i % 2 ? "bg-gold-soft/50" : "bg-card"}>
                   <td className="py-3 px-4 text-center font-bold text-navy border-b border-border">{i + 1}</td>
-                  <td className="py-3 px-3 font-medium border-b border-border whitespace-nowrap">{h.clerk}</td>
+                  <td className="py-3 px-3 font-medium border-b border-border whitespace-nowrap">{h.clerk}{subs?.get(h.id) && <div style={{ fontSize: "15px", marginTop: "2px", opacity: 0.7 }}>البديل: {subs.get(h.id)}</div>}</td>
                   <td className="py-3 px-2 text-center font-semibold border-b border-border tabular-nums whitespace-nowrap" style={{ fontSize: "0.92em" }} dir="ltr">{caseNos[i] || "—"}</td>
                   <td className="py-3 px-4 text-center font-semibold border-b border-border whitespace-nowrap">{formatTimeRange(h, hearings)}</td>
                 </tr>

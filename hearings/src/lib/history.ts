@@ -58,7 +58,54 @@ function separationCost(gap: number): number {
   return 80 + 40 * (gap - 4) ** 2;
 }
 
-function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?: DayLimits, followups?: number[], soft = false, strictBlocks = true): string[] | null {
+/** أزواج البدلاء الأسبوعية: كل موظف بديله زميل مجموعته، وتتغير المجموعات كل أسبوع (يبدأ الأحد).
+ *  عدد فردي ← مجموعة ثلاثية واحدة؛ ولا يجتمع ماطر وشعيبي في مجموعة. */
+export function weeklyGroups(date: string, names: string[]): string[][] {
+  const rank = (name: string) => { const i = knownClerks.indexOf(name); return i < 0 ? 99 : i; };
+  const list = [...new Set(names)].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  if (list.length < 2) return [];
+  let partitions: string[][][] = [];
+  const build = (rest: string[], acc: string[][], trio: boolean) => {
+    if (!rest.length) { partitions.push(acc); return; }
+    const [first, ...others] = rest as [string, ...string[]];
+    for (let i = 0; i < others.length; i++) {
+      build(others.filter((_, k) => k !== i), [...acc, [first, others[i]!]], trio);
+      if (!trio && list.length % 2) for (let j = i + 1; j < others.length; j++)
+        build(others.filter((_, k) => k !== i && k !== j), [...acc, [first, others[i]!, others[j]!]], true);
+    }
+  };
+  build(list, [], false);
+  partitions = partitions.filter(p => (list.length % 2 === 0 || p.some(g => g.length === 3)) &&
+    !p.some(g => g.includes(CLERKS[3]) && g.includes(CLERKS[4])));
+  if (!partitions.length) return [list];
+  let seed = 20261218;
+  partitions = partitions.map(p => [p, (seed = (seed * 1103515245 + 12345) % 2147483648)] as const)
+    .sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const sunday = new Date(`${date}T12:00:00Z`);
+  sunday.setUTCDate(sunday.getUTCDate() - sunday.getUTCDay());
+  const week = Math.floor(sunday.getTime() / (7 * 864e5));
+  return partitions[((week % partitions.length) + partitions.length) % partitions.length]!;
+}
+
+/** بديل كل جلسة: زميل المجموعة الأقرب جلساتٍ إلى جلسات الأصيل. */
+export function substitutesFor(date: string, sequence: (string | null)[]): (string | null)[] {
+  const groups = weeklyGroups(date, sequence.filter((x): x is string => Boolean(x)));
+  const positions = new Map<string, number[]>();
+  sequence.forEach((name, i) => { if (name) positions.set(name, [...(positions.get(name) ?? []), i]); });
+  const substitute = new Map<string, string>();
+  for (const group of groups) for (const name of group) {
+    let best: string | null = null, bestDistance = Infinity;
+    for (const mate of group) {
+      if (mate === name || !positions.has(mate) || !positions.has(name)) continue;
+      const distance = Math.min(...positions.get(name)!.flatMap(a => positions.get(mate)!.map(b => Math.abs(a - b))));
+      if (distance < bestDistance) { bestDistance = distance; best = mate; }
+    }
+    if (best) substitute.set(name, best);
+  }
+  return sequence.map(name => name ? substitute.get(name) ?? null : null);
+}
+
+function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?: DayLimits, followups?: number[], soft = false, strictBlocks = true, groups?: string[][]): string[] | null {
   const names = shuffle([...quotas.keys()].filter(name => quotas.get(name)! > 0), rng);
   const initial = names.map(name => quotas.get(name)!);
   if (names.length <= 1 && !limits && !followups) return Array<string>(initial[0] ?? 0).fill(names[0] ?? "");
@@ -77,6 +124,8 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
   const outsider = names.map(name => limitedSet.includes(name));
   const hardOutsider = Boolean(followups) && !soft;
   // followupsAfter[p]: عدد جلسات المتابعة من الموضع p فما بعد.
+  // مجموعة كل موظف: جلسات المجموعة متصلة لا تفصلها جلسات غيرها، فالبديل ملاصق للأصيل.
+  const groupOf = names.map(name => groups ? groups.findIndex(g => g.includes(name)) : -1);
   const followupsAfter = Array<number>(total + 1).fill(0);
   for (let p = total - 1; p >= 0; p--) followupsAfter[p] = followupsAfter[p + 1]! + (isFollowup(p) ? 1 : 0);
   // allowedAfter[b][p]: عدد المواضع من p فما بعد خارج الثلث b.
@@ -86,7 +135,7 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
     return counts;
   });
   // Keep several promising partial layouts so choosing one clerk never commits the whole draw.
-  const beamWidth = 48;
+  const beamWidth = groups ? 200 : 48;
   let layouts: Arrangement[] = [{ order: [], remaining: initial, last: names.map(() => -1), run: 0, cost: 0 }];
 
   for (let position = 0; position < total; position++) {
@@ -98,6 +147,12 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
         // اتصال جلسات الموظف غير المفصول قيد أساسي: إذا بدأ لا يُقطع حتى تنتهي جلساته، ولا يعود بعد انقطاع.
         if (strictBlocks && previous !== undefined && previous !== i && !separated[previous] && initial[previous]! <= MAX_GROUP_SIZE && layout.remaining[previous]! > 0) continue;
         if (strictBlocks && previous !== i && !separated[i] && initial[i]! <= MAX_GROUP_SIZE && layout.last[i] !== -1) continue;
+        // داخل المجموعات لا تتلاصق جلستان لموظف مفصول (حكمي وشعيبي).
+        if (groups && previous === i && separated[i]) continue;
+        if (groups && previous !== undefined && groupOf[previous] !== groupOf[i]) {
+          if (layout.remaining.some((count, j) => count > 0 && groupOf[j] === groupOf[previous])) continue;
+          if (layout.last.some((at, j) => at !== -1 && groupOf[j] === groupOf[i])) continue;
+        }
         if (limitBlocks(blocked[i]!, third(position))) continue;
         if (hardOutsider && outsider[i] && isFollowup(position)) continue;
         const run = previous === i ? layout.run + 1 : 1;
@@ -115,6 +170,9 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
         if (remaining.some((count, j) => !separated[j] &&
           count > MAX_GROUP_SIZE * (unplaced - count + 1) - (j === i ? run : 0))) continue;
 
+        // الموظف المفصول يحتاج من زملاء مجموعته ما يفصل بين جلساته.
+        if (groups && remaining.some((count, j) => separated[j] &&
+          count > remaining.reduce((sum, other, k) => sum + (k !== j && groupOf[k] === groupOf[j] ? other : 0), 0) + (j === i ? 0 : 1))) continue;
         const last = [...layout.last];
         const gap = position - last[i]! - 1;
         let cost = layout.cost;
@@ -287,7 +345,11 @@ export function distributeFairly(
   for (let i = 0; i < preference.length; i++) {
     remaining.set(preference[i]!, base + (i < surplus ? 1 : 0));
   }
-  return arrangeHearings(remaining, rng, limits, followups, soft, true) ?? arrangeHearings(remaining, rng, limits, followups, soft, false);
+  const groups = weeklyGroups(date, unique);
+  const paired = groups.length
+    ? arrangeHearings(remaining, rng, limits, followups, soft, true, groups) ?? arrangeHearings(remaining, rng, limits, followups, soft, false, groups)
+    : null;
+  return paired ?? arrangeHearings(remaining, rng, limits, followups, soft, true) ?? arrangeHearings(remaining, rng, limits, followups, soft, false);
 }
 
 /** Assign only newly added hearings without changing the existing distribution. */
