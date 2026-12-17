@@ -438,7 +438,7 @@ export function Index() {
                         {active.map((c) => <option key={c} value={c}>{c}</option>)}
                       </Select>
                     ) : <span className="text-xs text-muted-foreground px-2">لم يُوزَّع بعد</span>}
-                    {distributed && h.clerk && subs.get(h.id) && <span className="mt-1 block px-1 text-[11px] text-muted-foreground">البديل: {subs.get(h.id)}</span>}
+                    {distributed && h.clerk && subs.get(h.id) && <span className="mt-1 block px-1" style={{ fontSize: "10px", fontWeight: 700, color: "#c0262d" }}>البديل: {subs.get(h.id)}</span>}
                     {distributed && h.clerk && <button type="button" onClick={() => { setSwapTarget(h); setReplacement(""); setSwapReason(""); setSwapError(""); }} className="mt-1 inline-flex items-center gap-1 text-[11px] text-primary underline"><ArrowLeftRight className="size-3" /> اعتذار / تبديل</button>}
                   </div>
                 </li>
@@ -737,7 +737,7 @@ const ExportCard = forwardRef<HTMLDivElement, { hearings: Hearing[]; subs?: Map<
               {hearings.map((h, i) => (
                 <tr key={h.id} className={i % 2 ? "bg-gold-soft/50" : "bg-card"}>
                   <td className="py-3 px-4 text-center font-bold text-navy border-b border-border">{i + 1}</td>
-                  <td className="py-3 px-3 font-medium border-b border-border whitespace-nowrap">{h.clerk}{subs?.get(h.id) && <div style={{ fontSize: "15px", marginTop: "2px", opacity: 0.7 }}>البديل: {subs.get(h.id)}</div>}</td>
+                  <td className="py-3 px-3 font-medium border-b border-border whitespace-nowrap">{h.clerk}{subs?.get(h.id) && <div style={{ fontSize: "13px", marginTop: "2px", fontWeight: 700, color: "#c0262d" }}>البديل: {subs.get(h.id)}</div>}</td>
                   <td className="py-3 px-2 text-center font-semibold border-b border-border tabular-nums whitespace-nowrap" style={{ fontSize: "0.92em" }} dir="ltr">{caseNos[i] || "—"}</td>
                   <td className="py-3 px-4 text-center font-semibold border-b border-border whitespace-nowrap">{formatTimeRange(h, hearings)}</td>
                 </tr>
