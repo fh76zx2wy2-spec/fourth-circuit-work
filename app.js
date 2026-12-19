@@ -548,6 +548,41 @@ function savedAssignee(item,rows,cases){
  if(matches.length!==1||matches[0].status!=='scheduled')return null;
  return matches[0].actual?.name||null;
 }
+// البديل: مجموعات أسبوعية (تبدأ الأحد) بنفس قاعدة صفحة التوزيع، والبديل زميل المجموعة الأقرب جلساتٍ إلى الأصيل.
+const SUB_CLERKS=['موسى احمد قاري بصلي','خالد فيصل محمد حكمي','محمد جرادي بداحي عياشي','ماطر يحيى محمد ابوالراس','يحيى علي محمد شعيبي'];
+function weeklyGroups(date,names){
+ const rank=n=>{const i=SUB_CLERKS.indexOf(n);return i<0?99:i;};
+ const list=[...new Set(names)].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+ if(list.length<2)return[];
+ let parts=[];
+ const build=(rest,acc,trio)=>{if(!rest.length){parts.push(acc);return;}const[f,...o]=rest;for(let i=0;i<o.length;i++){build(o.filter((_,k)=>k!==i),[...acc,[f,o[i]]],trio);if(!trio&&list.length%2)for(let j=i+1;j<o.length;j++)build(o.filter((_,k)=>k!==i&&k!==j),[...acc,[f,o[i],o[j]]],true);}};
+ build(list,[],false);
+ parts=parts.filter(p=>(list.length%2===0||p.some(g=>g.length===3))&&!p.some(g=>g.includes(SUB_CLERKS[3])&&g.includes(SUB_CLERKS[4])));
+ if(!parts.length)return[list];
+ let seed=20261218;
+ parts=parts.map(p=>[p,(seed=(seed*1103515245+12345)%2147483648)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+ const d=new Date(`${date}T12:00:00Z`);d.setUTCDate(d.getUTCDate()-d.getUTCDay());
+ const w=Math.floor(d.getTime()/(7*864e5));
+ return parts[((w%parts.length)+parts.length)%parts.length];
+}
+function substitutesFor(date,seq){
+ const groups=weeklyGroups(date,seq.filter(Boolean)),pos=new Map();
+ seq.forEach((n,i)=>{if(n)pos.set(n,[...(pos.get(n)||[]),i]);});
+ const sub=new Map();
+ for(const g of groups)for(const n of g){let best=null,bd=Infinity;for(const m of g){if(m===n||!pos.has(m)||!pos.has(n))continue;const dd=Math.min(...pos.get(n).flatMap(a=>pos.get(m).map(b=>Math.abs(a-b))));if(dd<bd){bd=dd;best=m;}}if(best)sub.set(n,best);}
+ return seq.map(n=>n?sub.get(n)||null:null);
+}
+function substituteLabel(item){
+ const day=assignmentActor===actorId()?assignmentDays.get(item.session_date):null;
+ if(!day?.rows?.length||item.session_date<'2026-12-18')return'';
+ const time=sessionTimeKey(item.session_time);
+ if(!time||state.cases.filter(o=>!o.deleted_at&&o.session_date===item.session_date&&sessionTimeKey(o.session_time)===time).length!==1)return'';
+ const rows=[...day.rows].sort((a,b)=>(a.position??0)-(b.position??0));
+ const at=rows.findIndex(r=>sessionTimeKey(r.starts_at)===time);
+ if(at<0||rows[at].status!=='scheduled'||!rows[at].actual?.name)return'';
+ const sub=substitutesFor(item.session_date,rows.map(r=>r.status==='scheduled'?r.actual?.name||null:null))[at];
+ return sub?`البديل: ${sub}`:'';
+}
 function assigneeLabel(item){
  const day=assignmentActor===actorId()?assignmentDays.get(item.session_date):null;
  if(day?.unavailable)return 'تعذّر التحقق من التكليف';
@@ -589,6 +624,10 @@ async function refreshCaseAssignments(){
    for(const node of document.querySelectorAll('[data-case-assignee]')){
     const item=latest.get(node.dataset.caseAssignee);
     if(item)node.textContent=latinDigits(assigneeLabel(item));
+   }
+   for(const node of document.querySelectorAll('[data-case-substitute]')){
+    const item=latest.get(node.dataset.caseSubstitute);
+    if(item)node.textContent=substituteLabel(item);
    }
    // فرز «الموظف» يعتمد على التكليف، فيُعاد رسمه حين يصل التكليف أو يتغير.
    if(isJudge()&&daySortMode()==='staff'){const sig=listForDate().map(c=>assigneeLabel(c)).join('|');if(sig!==staffSortSig){staffSortSig=sig;render();}}
@@ -1255,7 +1294,7 @@ function staffLocked(c){return !!c&&!isJudge()&&!!dayApproval(c.session_date);}
 function lockedRow(c){return `<article class="case-row locked-row" aria-label="جلسة معتمدة"><div class="case-time-slot">${sessionOrdinal(c)}<div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}</div><div class="case-content"><div class="case-title">جلسة ${approvalBadge(c.session_date)}</div></div></article>`;}
 // الموظف لا يرى من الجلسة قبل اعتمادها إلا رقم القضية ووقتها للمطابقة، وبعد الاعتماد ترتيبها ووقتها فقط.
 function numberRow(c){return `<article class="case-row locked-row" aria-label="جلسة القضية ${esc(c.case_number||'')}"><div class="case-time-slot">${sessionOrdinal(c)}<div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}</div><div class="case-content"><div class="case-title">القضية <bdi>${esc(latinDigits(c.case_number||''))}</bdi> ${approvalBadge(c.session_date)}</div></div></article>`;}
-function caseRow(c){if(staffLocked(c))return lockedRow(c);if(!isJudge())return numberRow(c);const item=priorOutcome(c);return `<article class="case-row" data-case-session-time="${esc(c.session_time)}" data-detail="${esc(c.id)}" role="button" tabindex="0" aria-label="فتح القضية ${esc(c.case_number||'')}"><div class="case-time-slot">${sessionOrdinal(c)}<div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}<span class="current-session-label" hidden>موعدها الآن</span></div><div class="case-content"><div class="case-title">${esc(c.case_type||'قضية دون تصنيف')} ${approvalBadge(c.session_date)}</div><div class="case-sub"><span>رقم ${caseNumberButton(c.case_number)}</span><span>${esc(short(c.plaintiffs,34))} × ${esc(short(c.defendants,34))}</span>${sessionNumberBadge(c)}${followupBadge(c)}${memoryBadge(c)}${approverLine(c.session_date)}</div><div class="case-assignee"><span aria-hidden="true">👤</span> <span data-case-assignee="${esc(c.id)}">${esc(assigneeLabel(c))}</span></div>${item?.outcome?`<div class="case-assignee">${outcomeLabel(item)}: ${esc(item.outcome)}</div>`:''}${prepOutcomeLine(c)}</div><div class="case-row-actions"><button class="btn btn-small btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></article>`;}
+function caseRow(c){if(staffLocked(c))return lockedRow(c);if(!isJudge())return numberRow(c);const item=priorOutcome(c);return `<article class="case-row" data-case-session-time="${esc(c.session_time)}" data-detail="${esc(c.id)}" role="button" tabindex="0" aria-label="فتح القضية ${esc(c.case_number||'')}"><div class="case-time-slot">${sessionOrdinal(c)}<div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}<span class="current-session-label" hidden>موعدها الآن</span></div><div class="case-content"><div class="case-title">${esc(c.case_type||'قضية دون تصنيف')} ${approvalBadge(c.session_date)}</div><div class="case-sub"><span>رقم ${caseNumberButton(c.case_number)}</span><span>${esc(short(c.plaintiffs,34))} × ${esc(short(c.defendants,34))}</span>${sessionNumberBadge(c)}${followupBadge(c)}${memoryBadge(c)}${approverLine(c.session_date)}</div><div class="case-assignee"><span aria-hidden="true">👤</span> <span data-case-assignee="${esc(c.id)}">${esc(assigneeLabel(c))}</span></div><div class="case-substitute" data-case-substitute="${esc(c.id)}">${esc(substituteLabel(c))}</div>${item?.outcome?`<div class="case-assignee">${outcomeLabel(item)}: ${esc(item.outcome)}</div>`:''}${prepOutcomeLine(c)}</div><div class="case-row-actions"><button class="btn btn-small btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></article>`;}
 function emptyState(){return `<div class="card empty"><span class="empty-icon">▤</span><b>لا توجد جلسات هذا اليوم</b></div>`;}
 function sessionsPage(){
  const report=state.screen==='poster';
