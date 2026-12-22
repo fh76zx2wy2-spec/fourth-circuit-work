@@ -296,6 +296,7 @@ html[data-theme="dark"] .countdown-pct{color:#cfdcd4}
 html[data-theme="dark"] .countdown-bar{background:rgba(19,24,23,0.15)}
 html[data-theme="dark"] .countdown-bar i{background:linear-gradient(90deg,#c9a45c,#e7cf98)}
 html[data-theme="dark"] .countdown-lines{color:#dfe9e4}
+html[data-theme="dark"] .countdown-dhuhr{color:#f1d79a}
 html[data-theme="dark"] .past-sessions{border-bottom:2px dashed #3e564d}
 html[data-theme="dark"] .view-switch{background:#1b2a22;border:1px solid #355146}
 html[data-theme="dark"] .view-switch button{color:#aac2ba}

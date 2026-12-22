@@ -1164,6 +1164,20 @@ function dayOrdinal(n){const u=['','الأولى','الثانية','الثالث
 function casesWord(n){return n===1?'قضية واحدة':n===2?'قضيتان':n>=3&&n<=10?`${n} قضايا`:`${n} قضية`;}
 function durationWord(m){m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;const hs=h===1?'ساعة':h===2?'ساعتين':h?`${h} ساعات`:'';const ms=r===1?'دقيقة':r===2?'دقيقتين':r?`${r} دقيقة`:'';return [hs,ms].filter(Boolean).join(' و')||'أقل من دقيقة';}
 // عدّاد تنازلي لجلسات اليوم: المتبقي، الجلسة الحالية، ووقت انتهاء آخر جلسة.
+// أذان الظهر لجازان والرياض: الزوال الفلكي لليوم (معادلة الزمن) + دقيقة احتياط، مقرّبًا للدقيقة التالية كتقويم أم القرى.
+const DHUHR_CITIES=[['جازان',42.5511],['الرياض',46.6753]];
+function dhuhrMinute(lon,date){
+ const [y,m,d]=date.split('-').map(Number),jd=Date.UTC(y,m-1,d,12)/864e5+2440587.5,t=(jd-2451545)/36525,r=Math.PI/180;
+ const L0=(280.46646+t*(36000.76983+t*0.0003032))%360,M=357.52911+t*(35999.05029-0.0001537*t),e=0.016708634-t*(0.000042037+0.0000001267*t);
+ const eps=23+(26+(21.448-t*(46.815+t*(0.00059-t*0.001813)))/60)/60,yv=Math.tan(eps*r/2)**2;
+ const eot=4*(yv*Math.sin(2*L0*r)-2*e*Math.sin(M*r)+4*e*yv*Math.sin(M*r)*Math.cos(2*L0*r)-0.5*yv*yv*Math.sin(4*L0*r)-1.25*e*e*Math.sin(2*M*r))/r;
+ return Math.ceil(720-4*lon-eot+180+1);
+}
+function dhuhrText(now=riyadhMinutes()){
+ const date=todayRiyadh(),hhmm=m=>tm(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
+ const parts=DHUHR_CITIES.map(([city,lon])=>{const at=dhuhrMinute(lon,date);return at>now?`${city} ${hhmm(at)} · بعد ${durationWord(at-now)}`:'';}).filter(Boolean);
+ return parts.length?`أذان الظهر: ${parts.join(' — ')}`:'';
+}
 function sessionsCountdown(list,next,now){
  const total=list.length,remaining=next.length,done=total-remaining;
  const ends=list.map(c=>{const st=minutesOf(c.session_time);return st===null?null:(minutesOf(c.session_end_time)??st+30);}).filter(v=>v!==null);
@@ -1182,7 +1196,7 @@ function sessionsCountdown(list,next,now){
  if(current)lines.push(staffLocked(current)?`الآن: الجلسة ${dayOrdinal(orderOf(current))} (${esc(tm(current.session_time))})`:`الآن: الجلسة ${dayOrdinal(orderOf(current))} · القضية ${esc(latinDigits(current.case_number))} (${esc(tm(current.session_time))})`);
  if(upcoming)lines.push(`الجلسة ${dayOrdinal(orderOf(upcoming))} ${esc(tm(upcoming.session_time))} · بعد ${durationWord(minutesOf(upcoming.session_time)-now)}`);
  if(remaining&&lastEnd!==null&&lastEnd>now)lines.push(`تنتهي آخر جلسة ${esc(tm(String(Math.floor(lastEnd/60)).padStart(2,'0')+':'+String(lastEnd%60).padStart(2,'0')))} · بعد ${durationWord(lastEnd-now)}`);
- return `<div class="sessions-countdown"><div class="countdown-top"><span class="countdown-big">${big}</span>${notStarted?'':`<span class="countdown-pct">${done} انتهت</span>`}</div><div class="countdown-bar"><i style="width:${pct}%"></i></div>${lines.length?`<div class="countdown-lines">${lines.map(l=>`<span>${l}</span>`).join('')}</div>`:''}</div>`;
+ return `<div class="sessions-countdown"><div class="countdown-top"><span class="countdown-big">${big}</span>${notStarted?'':`<span class="countdown-pct">${done} انتهت</span>`}</div><div class="countdown-bar"><i style="width:${pct}%"></i></div>${lines.length?`<div class="countdown-lines">${lines.map(l=>`<span>${l}</span>`).join('')}</div>`:''}<div class="countdown-lines countdown-dhuhr"><span data-dhuhr-line>${esc(dhuhrText(now))}</span></div></div>`;
 }
 // يوم سابق: ملخص بعدد قضايا ذلك اليوم ووقتها وأنواعها، ثم تفاصيل القضايا تحته.
 function pastDaySummary(list){
@@ -3147,6 +3161,8 @@ window.addEventListener('hashchange',openNotificationLink);
 if(location.hash==='#hearings')state.screen='hearings';
 init();
 window.setInterval(()=>{updateClock();refreshDisplayWorkday();},1000);
+// يحدّث سطر الظهر كل 20 ثانية دون إعادة رسم الصفحة.
+window.setInterval(()=>{for(const node of document.querySelectorAll('[data-dhuhr-line]')){const t=dhuhrText();if(node.textContent!==t)node.textContent=t;}},20000);
 document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-past-sessions]'))pastSessionsOpen=e.target.open;},true);
 document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-study-box]')&&e.target.open)void loadStudyCases();},true);
 window.setInterval(()=>{
