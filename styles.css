@@ -387,7 +387,7 @@ button.notice-item{width:100%;text-align:start;font:inherit;color:inherit;cursor
 .countdown-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.15);margin:10px 0 8px;overflow:hidden}
 .countdown-bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#c9a45c,#e7cf98);transition:width .6s}
 .countdown-lines{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:#dfe9e4}
-.countdown-dhuhr{margin-top:4px;color:#f1d79a;font-weight:600}.countdown-dhuhr:has(span:empty){display:none}
+.countdown-dhuhr{margin-top:6px;color:#f1d79a;font-weight:600;align-items:center;gap:7px;flex-wrap:nowrap}.countdown-dhuhr:has([data-dhuhr-line]:empty){display:none}.dhuhr-icon{flex:none;opacity:.95}
 .past-sessions{margin:0 0 14px;border-top:0;padding-top:0;border-bottom:2px dashed #c9d8d2;padding-bottom:10px}
 
 /* شاشات الكمبيوتر الواسعة: المحتوى يأخذ عرض الشاشة، والقائمة الرئيسية أعرض، ويكبر كل شيء قليلًا في الشاشات الكبيرة جدًا. */
