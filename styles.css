@@ -387,6 +387,8 @@ button.notice-item{width:100%;text-align:start;font:inherit;color:inherit;cursor
 .countdown-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.15);margin:10px 0 8px;overflow:hidden}
 .countdown-bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#c9a45c,#e7cf98);transition:width .6s}
 .countdown-lines{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:#dfe9e4}
+.countdown-verdicts{margin-top:6px;color:#fff;font-weight:600}.countdown-verdicts b{color:#f1d79a}.countdown-verdicts:empty{display:none}
+.verdict-chips{display:flex;gap:6px;margin-top:8px}.verdict-chip{font:inherit;font-size:12.5px;font-weight:600;padding:4px 12px;border-radius:999px;border:1px solid #c9d6cf;background:transparent;color:#2f4a40;cursor:pointer}.verdict-chip.on{background:#1f5a47;border-color:#1f5a47;color:#fff}
 .countdown-dhuhr{margin-top:6px;color:#f1d79a;font-weight:600;align-items:center;gap:7px;flex-wrap:nowrap}.countdown-dhuhr:has([data-dhuhr-line]:empty){display:none}.dhuhr-icon{flex:none;opacity:.95}
 .past-sessions{margin:0 0 14px;border-top:0;padding-top:0;border-bottom:2px dashed #c9d8d2;padding-bottom:10px}
 
