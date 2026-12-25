@@ -856,3 +856,12 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 .att-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #dfe7e2;border-radius:12px}
 .att-info{display:flex;flex-direction:column;gap:2px;min-width:0}.att-info b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.att-info small{color:#6b7570}
 .att-actions{display:flex;gap:6px;flex:none}.att-del{color:#a33}
+
+/* الجوال: لا تتسع نافذة القضية أفقيًا، ولا تتحرك الصفحة خلفها */
+.detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.detail-field{min-width:0;overflow-wrap:anywhere}
+.modal,.modal-body{overflow-x:hidden}
+.modal,.modal-body,.modal-backdrop{overscroll-behavior:contain}
+html:has(.modal-backdrop),body:has(.modal-backdrop){overflow:hidden}
+.att-item{min-width:0}.att-info{flex:1 1 auto}
+@media(max-width:760px){.detail-grid,.circuit-app .detail-grid{grid-template-columns:minmax(0,1fr)}.modal-head{flex-wrap:wrap}.modal-head>div:first-child{min-width:0;flex:1 1 60%}}
