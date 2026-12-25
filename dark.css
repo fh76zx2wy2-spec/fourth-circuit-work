@@ -524,6 +524,10 @@ html[data-theme="dark"] .study-box>summary b{color:#b1e2d8}
 html[data-theme="dark"] .study-why{color:var(--muted)}
 html[data-theme="dark"] .study-next{color:#b1e2d8}
 html[data-theme="dark"] .study-stale{color:#d7bd96}
+html[data-theme="dark"] .attach-badge{color:#b0e1d2;background:#1e3228}
+html[data-theme="dark"] .att-item{border:1px solid #384a3f}
+html[data-theme="dark"] .att-info small{color:#a6aeaa}
+html[data-theme="dark"] .att-del{color:#d18585}
 /* diwan/workspace.css */
 html[data-theme="dark"] #diwan-slot .diwan-page-head p{color:var(--muted)}
 html[data-theme="dark"] #diwan-slot .diwan-status{color:var(--text)}

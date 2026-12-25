@@ -219,7 +219,7 @@ function shell(){
   <div class="content">${inDiwan?'':`<nav class="service-tiles" aria-label="أقسام الدائرة">
    ${nav.map(([key,label,icon])=>`<button class="service-tile ${currentSection===key?'active':''}" data-nav="${key}"${navCurrent(key)}><span class="tile-symbol" aria-hidden="true">${icon}</span><span class="tile-full">${label}</span><span class="tile-short">${TILE_SHORT[key]||label}</span></button>`).join('')}
   </nav>`}${DEMO?`<div class="banner"><strong>واجهة تجريبية فارغة — الحفظ محلي حاليًا</strong>لا يوجد اتصال بقاعدة بيانات مشتركة بعد؛ ما يُحفظ هنا يبقى على هذا الجهاز فقط. يرجى عدم إدخال محاضر أو بيانات قضايا حقيقية حتى اكتمال الربط الآمن.</div>`:''}
-  ${state.booting?bootSkeleton():state.screen==='submission'?submissionPage():state.screen==='dashboard'?dashboard():state.screen==='tasks'?tasksPage():state.screen==='review'?reviewPage():state.screen==='stats'&&isJudge()?statsPage():state.screen==='hearings'?'<div id="hearings-slot"></div>':inDiwan?'<section id="diwan-slot" aria-label="ديوان القضايا"></section>':sessionsPage()}</div></main></div>${state.editorId!==null?editorModal():''}${state.detailId!==null?detailModal():archiveCase?archiveModal():''}${state.taskEditorId!==null?taskEditor():''}${bulkEntry?bulkEditor():''}${state.settingsOpen&&!state.viewAs?settingsModal():''}${watermarkLayer()}`;
+  ${state.booting?bootSkeleton():state.screen==='submission'?submissionPage():state.screen==='dashboard'?dashboard():state.screen==='tasks'?tasksPage():state.screen==='review'?reviewPage():state.screen==='stats'&&isJudge()?statsPage():state.screen==='hearings'?'<div id="hearings-slot"></div>':inDiwan?'<section id="diwan-slot" aria-label="ديوان القضايا"></section>':sessionsPage()}</div></main></div>${state.editorId!==null?editorModal():''}${state.detailId!==null?detailModal():archiveCase?archiveModal():''}${state.taskEditorId!==null?taskEditor():''}${bulkEntry?bulkEditor():''}${state.settingsOpen&&!state.viewAs?settingsModal():''}${state.attachOpen&&isJudge()&&!state.viewAs?attachmentsModal():''}${watermarkLayer()}`;
 }
 const senderNames=new Set(['يحيى محمد إبراهيم بكري','عبد الرحمن يحيى علي الشريف']);
 const isSubmissionSender=()=>!DEMO&&state.profile?.role==='secretary'&&senderNames.has(state.profile.display_name);
@@ -1110,6 +1110,89 @@ async function saveJudgePref(key,value){
  if(error)notify('تعذّر حفظ الإعداد: '+error.message,'error');
 }
 function seg(name,value,options){return `<div class="settings-seg" role="radiogroup">${options.map(([v,l])=>`<button role="radio" aria-checked="${v===value}" data-setting="${name}" data-value="${v}">${l}</button>`).join('')}</div>`;}
+// ===== مرفقاتي: مرفقات مؤقتة يرفعها القاضي لنفسه، تظهر له وحده وتُحذف تلقائيًا بعد 5 أيام =====
+const ATT_BUCKET='judge-attachments',ATT_MAX=10*1024*1024;
+const attachState={list:[],loaded:false,at:0,busy:0};
+async function loadAttachments(force=false){
+ if(!isJudge()||!state.client||DEMO)return;
+ if(!force&&Date.now()-attachState.at<60000)return;
+ attachState.at=Date.now();
+ const {data,error}=await state.client.from('judge_attachments').select('id,case_number,name,path,size,mime,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false});
+ if(error)return;
+ const sig=JSON.stringify(data),old=JSON.stringify(attachState.list);
+ attachState.list=data||[];attachState.loaded=true;
+ if(sig!==old&&!document.activeElement?.matches?.('input,textarea,select'))render();
+}
+const attachFor=cn=>attachState.list.filter(a=>a.case_number===String(cn||'').trim());
+const attSize=n=>n>=1048576?(n/1048576).toFixed(1)+' ميجا':Math.max(1,Math.round(n/1024))+' كيلو';
+function attLeft(a){const h=Math.max(0,(Date.parse(a.expires_at)-Date.now())/36e5);return h>=24?`يُحذف بعد ${Math.ceil(h/24)===1?'يوم':Math.ceil(h/24)===2?'يومين':Math.ceil(h/24)+' أيام'}`:`يُحذف بعد ${Math.max(1,Math.ceil(h))===1?'ساعة':Math.ceil(h)+' ساعات'}`;}
+function attachBadge(c){if(!isJudge())return '';const n=attachFor(c.case_number).length;return n?`<span class="attach-badge" title="مرفقات مؤقتة">📎 ${n}</span>`:'';}
+function attItem(a,withCase=false){return `<li class="att-item"><div class="att-info"><b>${esc(a.name)}</b><small>${withCase?`القضية ${esc(a.case_number)} · `:''}${attSize(a.size)} · ${attLeft(a)}</small></div><div class="att-actions"><button type="button" class="btn btn-small btn-soft" data-att-open="${esc(a.id)}">فتح</button><button type="button" class="btn btn-small btn-soft att-del" data-att-del="${esc(a.id)}" aria-label="حذف ${esc(a.name)}">حذف</button></div></li>`;}
+function attachmentsPanel(c){
+ if(!isJudge())return '';
+ const list=attachFor(c.case_number);
+ return `<div class="detail-field detail-wide att-panel"><div class="att-head"><small>المرفقات المؤقتة · تظهر لك وحدك وتُحذف بعد 5 أيام</small><label class="btn btn-small btn-soft att-add">＋ إضافة مرفق<input type="file" multiple accept="application/pdf,image/*" data-att-upload="${esc(c.case_number)}" hidden></label></div>${attachState.busy?'<p class="muted">جارٍ الرفع…</p>':''}${list.length?`<ul class="att-list">${list.map(a=>attItem(a)).join('')}</ul>`:'<p class="muted">لا توجد مرفقات لهذه القضية.</p>'}</div>`;
+}
+function attachmentsModal(){
+ const groups=new Map();for(const a of attachState.list){if(!groups.has(a.case_number))groups.set(a.case_number,[]);groups.get(a.case_number).push(a);}
+ const used=attachState.list.reduce((t,a)=>t+a.size,0);
+ return `<div class="modal-backdrop" data-att-backdrop><div class="modal" role="dialog" aria-modal="true" aria-label="مرفقاتي"><div class="modal-head"><div><h2>مرفقاتي</h2><small>تظهر لك وحدك · تُحذف تلقائيًا بعد 5 أيام · المستخدم ${attSize(used||1)} من 300 ميجا</small></div><div class="toolbar"><button class="icon-button" data-action="close-attachments" aria-label="إغلاق">✕</button></div></div><div class="modal-body"><div class="detail-field detail-wide att-panel"><div class="att-head"><small>سمِّ كل ملف برقم قضيته (مثل 4870933922.pdf) وارفع عدة ملفات معًا، فيرتبط كل ملف بقضيته.</small><label class="btn btn-small btn-soft att-add">＋ رفع ملفات<input type="file" multiple accept="application/pdf,image/*" data-att-upload="" hidden></label></div>${attachState.busy?'<p class="muted">جارٍ الرفع…</p>':''}</div>${groups.size?[...groups].map(([cn,list])=>`<div class="detail-field detail-wide"><small>القضية ${caseNumberButton(cn)}</small><ul class="att-list">${list.map(a=>attItem(a)).join('')}</ul></div>`).join(''):'<p class="muted" style="margin-top:16px">لا توجد مرفقات حاليًا.</p>'}</div></div></div>`;
+}
+async function shrinkImage(file){
+ if(!/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type)&&!/\.(heic|heif)$/i.test(file.name))return file;
+ try{
+  const bmp=await createImageBitmap(file),k=Math.min(1,1800/Math.max(bmp.width,bmp.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);
+  cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.8));
+  return blob&&blob.size<file.size?new File([blob],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file;
+ }catch{return file;}
+}
+async function uploadAttachments(files,caseNumber){
+ if(!isJudge()||!files?.length)return;
+ attachState.busy++;render();
+ let ok=0;const fails=[];
+ for(const original of files){
+  const cn=caseNumber||(original.name.match(/\d{10}/)||[])[0];
+  if(!cn){fails.push(`${original.name}: سمِّ الملف برقم القضية`);continue;}
+  const file=await shrinkImage(original);
+  const mime=file.type||(/\.pdf$/i.test(file.name)?'application/pdf':'');
+  if(!/^(application\/pdf|image\/)/.test(mime)){fails.push(`${original.name}: الملف ليس PDF ولا صورة`);continue;}
+  if(file.size>ATT_MAX){fails.push(`${original.name}: أكبر من 10 ميجا`);continue;}
+  const ext=(file.name.match(/\.(\w+)$/)||[])[1]?.toLowerCase()||(mime==='application/pdf'?'pdf':'jpg');
+  const path=`${cn}/${crypto.randomUUID()}.${ext}`;
+  const row=await state.client.from('judge_attachments').insert({case_number:cn,name:file.name,path,size:file.size,mime}).select('id').single();
+  if(row.error){fails.push(`${original.name}: ${row.error.message}`);continue;}
+  const up=await state.client.storage.from(ATT_BUCKET).upload(path,file,{contentType:mime,upsert:false});
+  if(up.error){await state.client.from('judge_attachments').delete().eq('id',row.data.id);fails.push(`${original.name}: ${up.error.message}`);continue;}
+  ok++;
+ }
+ attachState.busy--;
+ await loadAttachments(true);render();
+ if(ok)notify(ok===1?'رُفع المرفق.':`رُفعت ${ok} مرفقات.`,'success');
+ if(fails.length)notify('تعذّر رفع: '+fails.join(' · '),'error');
+}
+async function openAttachment(id){
+ const a=attachState.list.find(x=>x.id===id);if(!a)return;
+ const w=window.open('','_blank');
+ const {data,error}=await state.client.storage.from(ATT_BUCKET).createSignedUrl(a.path,600);
+ if(error){w?.close();notify('تعذّر فتح المرفق: '+error.message,'error');return;}
+ if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl;
+}
+async function deleteAttachment(id){
+ const a=attachState.list.find(x=>x.id===id);if(!a||!confirm(`حذف «${a.name}»؟`))return;
+ const rm=await state.client.storage.from(ATT_BUCKET).remove([a.path]);
+ if(rm.error){notify('تعذّر الحذف: '+rm.error.message,'error');return;}
+ await state.client.from('judge_attachments').delete().eq('id',id);
+ attachState.list=attachState.list.filter(x=>x.id!==id);render();
+}
+document.addEventListener('click',e=>{
+ const o=e.target.closest('[data-att-open]');if(o){e.preventDefault();e.stopPropagation();void openAttachment(o.dataset.attOpen);return;}
+ const d=e.target.closest('[data-att-del]');if(d){e.preventDefault();e.stopPropagation();void deleteAttachment(d.dataset.attDel);return;}
+ if(e.target.matches?.('[data-att-backdrop]')||e.target.closest('[data-action="close-attachments"]')){e.preventDefault();e.stopPropagation();state.attachOpen=false;render();return;}
+ if(e.target.closest('[data-action="settings-attachments"]')){e.preventDefault();e.stopPropagation();state.settingsOpen=false;state.attachOpen=true;void loadAttachments(true);render();}
+},true);
+document.addEventListener('change',e=>{const inp=e.target.closest?.('[data-att-upload]');if(!inp)return;const files=[...inp.files];inp.value='';void uploadAttachments(files,inp.dataset.attUpload||null);},true);
 function settingsModal(){
  const d=window.organizerDisplay?.read()||{theme:'auto',design:'glass',scale:'normal'};
  const idle=String(idleHours());
@@ -1126,6 +1209,7 @@ function settingsModal(){
  <section class="settings-group settings-actions"><h3>الحساب</h3>
   ${judge?'<button class="settings-link" data-action="settings-view-as">عرض بعين الموظف<span>‹</span></button>':''}
   ${judge&&document.querySelector('[data-action="organizer-passkey-settings"]')?'<button class="settings-link" data-action="settings-passkey">مفتاح المرور<span>‹</span></button>':''}
+  ${judge?'<button class="settings-link" data-action="settings-attachments">مرفقاتي<span>‹</span></button>':''}
   <button class="settings-link" data-action="settings-refresh">تحديث البيانات<span>‹</span></button>
   <button class="settings-link danger" data-action="settings-logout">${DEMO?'تبديل المستخدم':'تسجيل الخروج'}<span>‹</span></button>
  </section>
@@ -1347,7 +1431,7 @@ async function setVerdict(caseId,outcome){
  if(error){if(prev)dayOutcomes.map.set(caseId,prev);else dayOutcomes.map.delete(caseId);paintVerdicts();notify('تعذر حفظ النتيجة: '+error.message,'error');}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-verdict]');if(!b)return;e.preventDefault();e.stopPropagation();void setVerdict(b.dataset.verdictCase,b.dataset.verdict);},true);
-function caseRow(c){if(staffLocked(c))return lockedRow(c);if(!isJudge())return numberRow(c);const item=priorOutcome(c);return `<article class="case-row" data-case-session-time="${esc(c.session_time)}" data-detail="${esc(c.id)}" role="button" tabindex="0" aria-label="فتح القضية ${esc(c.case_number||'')}"><div class="case-time-slot">${sessionOrdinal(c)}<div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}<span class="current-session-label" hidden>موعدها الآن</span></div><div class="case-content"><div class="case-title">${esc(c.case_type||'قضية دون تصنيف')} ${approvalBadge(c.session_date)}</div><div class="case-sub"><span>رقم ${caseNumberButton(c.case_number)}</span><span>${esc(short(c.plaintiffs,34))} × ${esc(short(c.defendants,34))}</span>${sessionNumberBadge(c)}${followupBadge(c)}${memoryBadge(c)}${approverLine(c.session_date)}</div><div class="case-assignee"><span aria-hidden="true">👤</span> <span data-case-assignee="${esc(c.id)}">${esc(assigneeLabel(c))}</span></div><div class="case-substitute" data-case-substitute="${esc(c.id)}">${esc(substituteLabel(c))}</div>${item?.outcome?`<div class="case-assignee">${outcomeLabel(item)}: ${esc(item.outcome)}</div>`:''}${prepOutcomeLine(c)}${verdictChips(c)}</div><div class="case-row-actions"><button class="btn btn-small btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></article>`;}
+function caseRow(c){if(staffLocked(c))return lockedRow(c);if(!isJudge())return numberRow(c);const item=priorOutcome(c);return `<article class="case-row" data-case-session-time="${esc(c.session_time)}" data-detail="${esc(c.id)}" role="button" tabindex="0" aria-label="فتح القضية ${esc(c.case_number||'')}"><div class="case-time-slot">${sessionOrdinal(c)}<div class="time-pill">${esc(tm(c.session_time))}</div>${c.session_end_time?`<span class="time-end">تنتهي ${esc(tm(c.session_end_time))}</span>`:''}<span class="current-session-label" hidden>موعدها الآن</span></div><div class="case-content"><div class="case-title">${esc(c.case_type||'قضية دون تصنيف')} ${approvalBadge(c.session_date)}</div><div class="case-sub"><span>رقم ${caseNumberButton(c.case_number)}</span><span>${esc(short(c.plaintiffs,34))} × ${esc(short(c.defendants,34))}</span>${sessionNumberBadge(c)}${followupBadge(c)}${memoryBadge(c)}${attachBadge(c)}${approverLine(c.session_date)}</div><div class="case-assignee"><span aria-hidden="true">👤</span> <span data-case-assignee="${esc(c.id)}">${esc(assigneeLabel(c))}</span></div><div class="case-substitute" data-case-substitute="${esc(c.id)}">${esc(substituteLabel(c))}</div>${item?.outcome?`<div class="case-assignee">${outcomeLabel(item)}: ${esc(item.outcome)}</div>`:''}${prepOutcomeLine(c)}${verdictChips(c)}</div><div class="case-row-actions"><button class="btn btn-small btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></article>`;}
 function emptyState(){return `<div class="card empty"><span class="empty-icon">▤</span><b>لا توجد جلسات هذا اليوم</b></div>`;}
 function sessionsPage(){
  const report=state.screen==='poster';
@@ -2177,7 +2261,7 @@ function detailModal(){
  const c=state.cases.find(x=>x.id===state.detailId);if(!c)return '';
  const info=(title,value,wide=false)=>`<div class="detail-field ${wide?'detail-wide':''}"><small>${title}</small><p>${esc(pii(value)||'غير مدخل')}</p></div>`;
  const m=minutesExtract(c),judge=isJudge();
- return `<div class="modal-backdrop" data-detail-backdrop><div class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>القضية رقم ${caseNumberButton(c.case_number)}</h2><small>${esc(c.case_type)} • ${hijriLong(c.session_date)} • ${tm(c.session_time)}</small></div><div class="toolbar">${judge?'<button type="button" class="btn btn-small btn-soft" data-action="copy-case" title="ينسخ أسماء الأطراف وجلسات القضية من أولها إلى آخرها">نسخ القضية</button><button type="button" class="btn btn-small btn-soft" data-action="copy-consult" title="ينسخ ملف القضية كاملًا مع طلب الاستشارة">نسخ للاستشارة</button>':''}${caseTrail.length?'<button type="button" class="btn btn-small btn-soft" data-action="case-back">→ رجوع</button>':''}<button class="icon-button" data-action="close-detail">✕</button></div></div><div class="modal-body"><div class="status-line">${approvalBadge(c.session_date)}<span class="pill">${sessionNumberBadge(c)}</span></div><div class="detail-grid" style="margin-top:24px">${info('المدعي',c.plaintiffs)}${info('المدعى عليه',c.defendants)}${info('موضوع الدعوى',c.claim_summary,true)}${requestsField(c)}${info('مُدخل القضية',profileName(c.created_by))}${c.previous_date?info('تاريخ الجلسة الأخيرة',hijriLong(c.previous_date),true):''}${caseHistoryPanel(c)}${judge?memoryPanel(c):''}${judge?`<div class="detail-field detail-wide summary-card"><small>معاينة مختصرة آلية من الضبط الأصلي</small><p>${esc(pii(m.overview))}</p>${m.evidence?`<small class="summary-label">عبارة ورود رفع الجلسة في المحضر</small><p class="quote-text">${esc(pii(m.evidence))}</p>`:''}<small class="summary-note">هذا استخراج نصي أولي غير معتمد، وقد لا يوضح سبب الرفع بدقة. راجع الأصل دائمًا.</small></div><div class="detail-field detail-wide"><button class="btn btn-soft" data-action="toggle-source">${state.showSource?'إخفاء':'عرض'} ضبط الجلسة السابقة كاملًا</button>${state.showSource?`<div class="source-box source-expanded">${esc(pii(c.previous_minutes)||'لا يوجد ضبط محفوظ')}</div>`:''}</div>`:`<div class="detail-field detail-wide"><small>الضبط الأصلي كاملًا</small><div class="source-box source-expanded">${esc(pii(c.previous_minutes)||'لا يوجد ضبط محفوظ')}</div></div>`}${outcomeEditor(c)}${judge?'':followupPanel(c)}${judge?preparationPanel():''}<div class="detail-field detail-wide"><small>آخر تحديث</small><p>${stamp(c.updated_at)} • ${esc(profileName(c.updated_by||c.created_by))}</p></div></div></div><div class="modal-foot"><button class="btn" data-action="close-detail">إغلاق</button><button class="btn btn-soft" data-case-task="${esc(c.id)}">＋ مهمة لهذه القضية</button><button class="btn btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></div></div>`;
+ return `<div class="modal-backdrop" data-detail-backdrop><div class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>القضية رقم ${caseNumberButton(c.case_number)}</h2><small>${esc(c.case_type)} • ${hijriLong(c.session_date)} • ${tm(c.session_time)}</small></div><div class="toolbar">${judge?'<button type="button" class="btn btn-small btn-soft" data-action="copy-case" title="ينسخ أسماء الأطراف وجلسات القضية من أولها إلى آخرها">نسخ القضية</button><button type="button" class="btn btn-small btn-soft" data-action="copy-consult" title="ينسخ ملف القضية كاملًا مع طلب الاستشارة">نسخ للاستشارة</button>':''}${caseTrail.length?'<button type="button" class="btn btn-small btn-soft" data-action="case-back">→ رجوع</button>':''}<button class="icon-button" data-action="close-detail">✕</button></div></div><div class="modal-body"><div class="status-line">${approvalBadge(c.session_date)}<span class="pill">${sessionNumberBadge(c)}</span></div><div class="detail-grid" style="margin-top:24px">${info('المدعي',c.plaintiffs)}${info('المدعى عليه',c.defendants)}${info('موضوع الدعوى',c.claim_summary,true)}${requestsField(c)}${info('مُدخل القضية',profileName(c.created_by))}${c.previous_date?info('تاريخ الجلسة الأخيرة',hijriLong(c.previous_date),true):''}${judge?attachmentsPanel(c):''}${caseHistoryPanel(c)}${judge?memoryPanel(c):''}${judge?`<div class="detail-field detail-wide summary-card"><small>معاينة مختصرة آلية من الضبط الأصلي</small><p>${esc(pii(m.overview))}</p>${m.evidence?`<small class="summary-label">عبارة ورود رفع الجلسة في المحضر</small><p class="quote-text">${esc(pii(m.evidence))}</p>`:''}<small class="summary-note">هذا استخراج نصي أولي غير معتمد، وقد لا يوضح سبب الرفع بدقة. راجع الأصل دائمًا.</small></div><div class="detail-field detail-wide"><button class="btn btn-soft" data-action="toggle-source">${state.showSource?'إخفاء':'عرض'} ضبط الجلسة السابقة كاملًا</button>${state.showSource?`<div class="source-box source-expanded">${esc(pii(c.previous_minutes)||'لا يوجد ضبط محفوظ')}</div>`:''}</div>`:`<div class="detail-field detail-wide"><small>الضبط الأصلي كاملًا</small><div class="source-box source-expanded">${esc(pii(c.previous_minutes)||'لا يوجد ضبط محفوظ')}</div></div>`}${outcomeEditor(c)}${judge?'':followupPanel(c)}${judge?preparationPanel():''}<div class="detail-field detail-wide"><small>آخر تحديث</small><p>${stamp(c.updated_at)} • ${esc(profileName(c.updated_by||c.created_by))}</p></div></div></div><div class="modal-foot"><button class="btn" data-action="close-detail">إغلاق</button><button class="btn btn-soft" data-case-task="${esc(c.id)}">＋ مهمة لهذه القضية</button><button class="btn btn-soft" data-edit="${esc(c.id)}">✎ تعديل</button></div></div></div>`;
 }
 function initialTask(){return {title:'',category:'case',case_number:'',details:'',proposed_action:'',due_date:'',priority:'normal',assigned_to:[],completion_mode:'any'};}
 const myAssignment=task=>task.task_assignments?.find(item=>item.assignee_id===viewerId());
@@ -2949,7 +3033,7 @@ async function syncCases(full){
  caseHashes=next;
  return {error:null,data:sortedServerCases()};
 }
-async function loadAll({background=false}={}){if(DEMO){render();return;}if(!state.profile?.is_active)return;
+async function loadAll({background=false}={}){if(DEMO){render();return;}if(!state.profile?.is_active)return;void loadAttachments(!background);
  const userId=state.user.id;
  const sequence=++loadSequence;
  if(syncUser!==userId){syncUser=userId;syncVersion=null;caseHashes=null;serverCases=null;lastFullSync=0;}

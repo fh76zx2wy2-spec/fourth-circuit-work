@@ -847,3 +847,12 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 
 .study-next{display:inline-block;margin-top:4px;font-size:13.5px;font-weight:700;color:#0c6b58}
 .study-stale{display:inline-block;margin-top:4px;font-size:13px;color:#a46a12}
+
+/* مرفقاتي */
+.attach-badge{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:#1f5a47;background:#e6f0eb;border-radius:999px;padding:1px 8px}
+.att-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.att-add{cursor:pointer}
+.att-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.att-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #dfe7e2;border-radius:12px}
+.att-info{display:flex;flex-direction:column;gap:2px;min-width:0}.att-info b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.att-info small{color:#6b7570}
+.att-actions{display:flex;gap:6px;flex:none}.att-del{color:#a33}
