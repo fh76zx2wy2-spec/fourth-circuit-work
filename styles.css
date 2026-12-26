@@ -861,7 +861,7 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 .detail-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .detail-field{min-width:0;overflow-wrap:anywhere}
 .modal,.modal-body{overflow-x:hidden}
-.modal,.modal-body,.modal-backdrop{overscroll-behavior:contain}
+.modal,.modal-backdrop{overscroll-behavior:contain}@media(max-width:760px){.modal-body{overscroll-behavior:contain}}
 html:has(.modal-backdrop),body:has(.modal-backdrop){overflow:hidden}
 .att-item{min-width:0}.att-info{flex:1 1 auto}
 @media(max-width:760px){.detail-grid,.circuit-app .detail-grid{grid-template-columns:minmax(0,1fr)}.modal-head{flex-wrap:wrap}.modal-head>div:first-child{min-width:0;flex:1 1 60%}}
