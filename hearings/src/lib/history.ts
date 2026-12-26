@@ -47,6 +47,9 @@ type Arrangement = {
   last: number[];
   run: number;
   cost: number;
+  /** جلسات لاحقة أُسندت لماطر أو شعيبي، وجلسات ورثة أُسندت لماطر. */
+  outsiderFollowups: number;
+  materHeirs: number;
 };
 
 function separationCost(gap: number): number {
@@ -135,8 +138,16 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
     return counts;
   });
   // Keep several promising partial layouts so choosing one clerk never commits the whole draw.
+  // في الوضع الملزم: لا يأخذ ماطر وشعيبي من الجلسات اللاحقة، ولا ماطر من قضايا الورثة،
+  // إلا ما لا بد منه حسابيًا (حين لا تكفي جلسات الآخرين).
+  const heirsAfter = Array<number>(total + 1).fill(0);
+  for (let p = total - 1; p >= 0; p--) heirsAfter[p] = heirsAfter[p + 1]! + (heirs(p) ? 1 : 0);
+  const insiderQuota = initial.reduce((sum, count, j) => sum + (outsider[j] ? 0 : count), 0);
+  const materQuota = initial.reduce((sum, count, j) => sum + (mater[j] ? count : 0), 0);
+  const outsiderBudget = hardOutsider ? Math.max(0, followupsAfter[0]! - insiderQuota) : Infinity;
+  const heirsBudget = hardOutsider ? Math.max(0, heirsAfter[0]! - (total - materQuota)) : Infinity;
   const beamWidth = groups ? 200 : 48;
-  let layouts: Arrangement[] = [{ order: [], remaining: initial, last: names.map(() => -1), run: 0, cost: 0 }];
+  let layouts: Arrangement[] = [{ order: [], remaining: initial, last: names.map(() => -1), run: 0, cost: 0, outsiderFollowups: 0, materHeirs: 0 }];
 
   for (let position = 0; position < total; position++) {
     const next = new Map<string, { layout: Arrangement; rank: number }>();
@@ -148,13 +159,16 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
         if (strictBlocks && previous !== undefined && previous !== i && !separated[previous] && initial[previous]! <= MAX_GROUP_SIZE && layout.remaining[previous]! > 0) continue;
         if (strictBlocks && previous !== i && !separated[i] && initial[i]! <= MAX_GROUP_SIZE && layout.last[i] !== -1) continue;
         // داخل المجموعات لا تتلاصق جلستان لموظف مفصول (حكمي وشعيبي).
-        if (groups && previous === i && separated[i]) continue;
+        // لا تتلاصق جلستان لحكمي أو شعيبي (ملزم في المجموعات وفي الوضع المتصل).
+        if ((groups || strictBlocks) && previous === i && separated[i]) continue;
         if (groups && previous !== undefined && groupOf[previous] !== groupOf[i]) {
           if (layout.remaining.some((count, j) => count > 0 && groupOf[j] === groupOf[previous])) continue;
           if (layout.last.some((at, j) => at !== -1 && groupOf[j] === groupOf[i])) continue;
         }
         if (limitBlocks(blocked[i]!, third(position))) continue;
-        if (hardOutsider && outsider[i] && isFollowup(position)) continue;
+        const outsiderFollowups = layout.outsiderFollowups + (outsider[i] && isFollowup(position) ? 1 : 0);
+        const materHeirs = layout.materHeirs + (mater[i] && heirs(position) ? 1 : 0);
+        if (outsiderFollowups > outsiderBudget || materHeirs > heirsBudget) continue;
         const run = previous === i ? layout.run + 1 : 1;
         if (!separated[i] && run > MAX_GROUP_SIZE) continue;
         const remaining = [...layout.remaining];
@@ -162,8 +176,12 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
         if (remaining.some((count, j) => blocked[j]! >= 0 && count > allowedAfter[blocked[j]!]![position + 1]!)) continue;
         if (hardOutsider) {
           const insiders = remaining.reduce((sum, count, j) => sum + (outsider[j] ? 0 : count), 0);
+          const outsiders = remaining.reduce((sum, count, j) => sum + (outsider[j] ? count : 0), 0);
           const plain = total - position - 1 - followupsAfter[position + 1]!;
-          if (followupsAfter[position + 1]! > insiders || remaining.some((count, j) => outsider[j] && count > plain)) continue;
+          const spare = outsiderBudget - outsiderFollowups;
+          if (followupsAfter[position + 1]! > insiders + spare || outsiders > plain + spare) continue;
+          const others = remaining.reduce((sum, count, j) => sum + (mater[j] ? 0 : count), 0);
+          if (heirsAfter[position + 1]! > others + (heirsBudget - materHeirs)) continue;
         }
         // Preserve enough slots to break any remaining runs of grouped clerks.
         const unplaced = total - position - 1;
@@ -203,10 +221,10 @@ function arrangeHearings(quotas: Map<string, number>, rng: () => number, limits?
           return sum + (separated[j] ? Math.max(0, wait - 2) ** 2 * 30 : wait ** 2 * 8);
         }, 0);
         const rank = cost + pending;
-        const key = `${remaining.join(",")}|${last.join(",")}|${run}`;
+        const key = `${remaining.join(",")}|${last.join(",")}|${run}|${outsiderFollowups}|${materHeirs}`;
         const existing = next.get(key);
         if (!existing || rank < existing.rank) {
-          next.set(key, { layout: { order: [...layout.order, i], remaining, last, run, cost }, rank });
+          next.set(key, { layout: { order: [...layout.order, i], remaining, last, run, cost, outsiderFollowups, materHeirs }, rank });
         }
       }
     }
@@ -346,10 +364,22 @@ export function distributeFairly(
     remaining.set(preference[i]!, base + (i < surplus ? 1 : 0));
   }
   const groups = weeklyGroups(date, unique);
-  const paired = groups.length
-    ? arrangeHearings(remaining, rng, limits, followups, soft, true, groups) ?? arrangeHearings(remaining, rng, limits, followups, soft, false, groups)
-    : null;
-  return paired ?? arrangeHearings(remaining, rng, limits, followups, soft, true) ?? arrangeHearings(remaining, rng, limits, followups, soft, false);
+  // ترتيب الأولويات عند التعارض (اعتمده القاضي):
+  // 1) ماطر وشعيبي بلا جلسات لاحقة ولا ورثة إلا ما لا بد منه، 2) اتصال جلسات الموظف، 3) البديل جنب الأصيل.
+  // يُرخى الأقل أهمية أولًا: المجموعات، ثم الاتصال، ثم معايير ماطر وشعيبي.
+  const hard = Boolean(followups) && soft;
+  for (const relaxMater of hard ? [false, true] : [soft]) {
+    const relaxed = hard ? relaxMater : soft;
+    for (const strict of [true, false]) {
+      if (groups.length) {
+        const grouped = arrangeHearings(remaining, rng, limits, followups, relaxed, strict, groups);
+        if (grouped) return grouped;
+      }
+      const plain = arrangeHearings(remaining, rng, limits, followups, relaxed, strict);
+      if (plain) return plain;
+    }
+  }
+  return null;
 }
 
 /** Assign only newly added hearings without changing the existing distribution. */
