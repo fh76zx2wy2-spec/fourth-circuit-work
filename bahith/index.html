@@ -43,6 +43,7 @@ a.pdf{font-size:13px;color:var(--g)}
 .empty{text-align:center;color:var(--mut);padding:50px 0}
 .more{display:block;margin:6px auto;font:inherit;padding:8px 22px;border-radius:20px;border:1px solid var(--g);background:transparent;color:var(--g);cursor:pointer}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:10px 10px max(16px,env(safe-area-inset-bottom))}
+.stale{max-width:1000px;margin:12px auto 0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff4dc;color:#6b4a0f;border:1px solid #f0d9a6;border-radius:12px;padding:8px 14px;font-size:14px}.stale button{font:inherit;font-size:13px;border:0;border-radius:16px;padding:5px 14px;background:var(--g);color:#fff;cursor:pointer;white-space:nowrap}@media(prefers-color-scheme:dark){.stale{background:#3a2f17;color:#f0d9a6;border-color:#5a4720}}
 .setup{max-width:560px;margin:40px auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;text-align:center}
 .setup b{color:var(--g)}.pick{display:inline-block;margin-top:14px;padding:12px 26px;border-radius:24px;background:var(--g);color:#fff;font-weight:700;cursor:pointer}
 footer button{font:inherit;font-size:12px;border:0;background:none;color:var(--g);text-decoration:underline;cursor:pointer}
@@ -57,7 +58,7 @@ footer button{font:inherit;font-size:12px;border:0;background:none;color:var(--g
   <select id="cat"><option value="">كل التصنيفات</option></select>
  </div>
 </header>
-<main><div id="setup" class="setup" hidden><p>يعمل الباحث على جوالك وحده، ولا تُرفع الأحكام إلى أي موقع.</p><p>اختر الملف <b>«بيانات الباحث.json»</b> من iCloud:<br>المحاكم ← المحكمة العامة بأبي عريش</p><label class="pick">اختيار الملف<input type="file" accept=".json,application/json" hidden data-pick></label><p id="setup-msg" style="color:var(--mut);font-size:14px"></p></div><div class="count" id="count"></div><div id="list"></div></main>
+<main><div id="stale" class="stale" hidden><span id="stale-msg"></span><label><button type="button" onclick="this.nextElementSibling.click()">تحديث الآن</button><input type="file" accept=".json,application/json" hidden data-pick></label></div><div id="setup" class="setup" hidden><p>يعمل الباحث على جوالك وحده، ولا تُرفع الأحكام إلى أي موقع.</p><p>اختر الملف <b>«بيانات الباحث.json»</b> من iCloud:<br>المحاكم ← المحكمة العامة بأبي عريش</p><label class="pick">اختيار الملف<input type="file" accept=".json,application/json" hidden data-pick></label><p id="setup-msg" style="color:var(--mut);font-size:14px"></p></div><div class="count" id="count"></div><div id="list"></div></main>
 <footer><span id="upd"></span> · محفوظة في جوالك فقط · <label><button type="button" onclick="this.nextElementSibling.click()">تحديث البيانات</button><input type="file" accept=".json,application/json" hidden data-pick></label></footer>
 <script>
 let D=[];
@@ -71,6 +72,8 @@ const join=a=>(a||[]).join('\n');
 function init(data){D=data.rows||[];
  const has=!!D.length;$('#setup').hidden=has;$('header .bar').style.display=has?'':'none';$('#count').hidden=$('#list').hidden=!has;document.querySelector('footer').hidden=!has;
  $('#upd').textContent=data.updated?`البيانات بتاريخ ${data.updated}م`:'';
+ const age=data.updated?Math.floor((Date.now()-Date.parse(data.updated.replace(/\//g,'-')+'T12:00:00+03:00'))/864e5):0;
+ $('#stale').hidden=!(has&&age>7);$('#stale-msg').textContent=`البيانات قديمة: مضى عليها ${age} يومًا. حدّثها لتظهر القضايا الجديدة.`;
  D.forEach(x=>{x._k=norm([x.n,x.d,x.c,x.s,join(x.f),join(x.r),join(x.m),...x.a.map(a=>a.x+' '+join(a.r)+' '+join(a.m))].join(' '))});
 cats=[...new Set(D.map(x=>x.c))].sort((a,b)=>D.filter(x=>x.c===b).length-D.filter(x=>x.c===a).length);
 $('#cat').innerHTML='<option value="">كل التصنيفات</option>';$('#cat').insertAdjacentHTML('beforeend',cats.map(c=>`<option>${esc(c)}</option>`).join(''));
