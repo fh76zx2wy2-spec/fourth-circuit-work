@@ -2558,13 +2558,15 @@ function taskRow(t,expanded=false){
   ${a.return_reason&&!a.executed_at?`<div class="task-note returned"><strong>سبب الإعادة:</strong> ${esc(a.return_reason)}</div>`:''}
   ${a.execution_note&&a.executed_at&&!(profileRole(a.assignee_id)==='judge'&&t.judge_directive&&!isJudge())?`<div class="task-note"><strong>${profileRole(a.assignee_id)==='judge'?'توجيه القاضي':'رسالة التنفيذ'}:</strong> ${esc(a.execution_note)}</div>`:''}
   ${!a.executed_at&&a.assignee_id===actorId()?(isJudge()?(t.created_by!==actorId()?taskNoteForm(t,a,'execute',`توجيهك إلى ${esc(profileName(t.created_by))} (اختياري، يصله ولا يرد عليه)`,'مثال: يُكتب للجهة بطلب الإفادة، ويُعرض علي بعد ورودها','إنهاء وإرسال التوجيه',true):button('execute','إنهاء وأرشفة')):taskNoteForm(t,a,'execute','رسالة التنفيذ (إلزامية)','مثال: تم تنفيذ المهمة وإرسال الخطاب للرئيس لاعتماده','تم التنفيذ')):''}
-  ${isJudge()&&a.executed_at&&!a.confirmed_at?button('confirm','تأكيد الإنجاز')+taskNoteForm(t,a,'return','سبب الإعادة (يصل للموظف)','مثال: الخطاب ناقص رقم القضية','إعادة للاستكمال'):''}</div>`;
+  ${taskReviewer(t,a)&&a.executed_at&&!a.confirmed_at?button('confirm','تأكيد الإنجاز')+taskNoteForm(t,a,'return','سبب الإعادة (يصل للموظف)','مثال: الخطاب ناقص رقم القضية','إعادة للاستكمال'):''}</div>`;
  }).join('')}
  ${isJudge()||(t.created_by===actorId()&&!t.judge_directive)?`<button class="btn btn-small btn-soft" data-task-edit="${esc(t.id)}">تعديل</button>`:''}
  ${isSubmissionRecipient()?`<button type="button" class="btn btn-small btn-danger" data-task-delete="${esc(t.id)}">حذف نهائي</button>`:''}
  </div></details>`;
 }
 function profileRole(id){return state.profiles.find(p=>p.id===id)?.role;}
+// من يؤكد التنفيذ أو يعيده: القاضي، أو الموظف المرسل في مهمة وجّهها إلى زميله.
+const taskReviewer=(t,a)=>isJudge()||(!state.viewAs&&t.created_by===actorId()&&profileRole(t.created_by)!=='judge'&&a.assignee_id!==actorId());
 function taskDirectiveBox(t){
  if(!t.judge_directive||t.created_by!==actorId()||isJudge())return '';
  return `<div class="task-note directive"><strong>توجيه القاضي:</strong> ${esc(t.judge_directive)}${t.sender_ack_at?'':`<div style="margin-top:8px"><button type="button" class="btn btn-small btn-primary" data-task-ack="${esc(t.id)}">اطّلعت</button> <small class="hint">بعد الاطلاع تُغلق المهمة عندك. إذا احتجت شيئًا أرسل مهمة جديدة.</small></div>`}</div>`;
@@ -2589,7 +2591,7 @@ async function submitTaskNote(form){
   const {error}=await state.client.rpc('change_task_assignment',{p_task:form.dataset.taskId,p_assignee:form.dataset.assignee,p_action:form.dataset.actionName,p_note:note});
   if(error)throw error;
   await loadAll();
-  notify(form.dataset.actionName==='execute'?(isJudge()?(note?'أُنهيت المهمة ووصل توجيهك للموظف.':'أُنهيت المهمة.'):'سُجّل التنفيذ ووصلت رسالتك للقاضي.'):'أُعيدت المهمة للموظف مع السبب.','success');
+  notify(form.dataset.actionName==='execute'?(isJudge()?(note?'أُنهيت المهمة ووصل توجيهك للموظف.':'أُنهيت المهمة.'):(profileRole(state.tasks.find(t=>t.id===form.dataset.taskId)?.created_by)!=='judge'&&state.tasks.find(t=>t.id===form.dataset.taskId)?.created_by!==actorId()?'سُجّل التنفيذ ووصلت رسالتك لمرسل المهمة.':'سُجّل التنفيذ ووصلت رسالتك للقاضي.')):'أُعيدت المهمة للموظف مع السبب.','success');
  }catch(e){notify('تعذّر الحفظ: '+(e.message||''),'error');}
  finally{btn.disabled=false;}
 }
@@ -2675,7 +2677,7 @@ async function changeTaskAssignment(button){
   });
   if(error)throw error;
   await loadAll();
-  const message=button.dataset.taskTransition==='execute'?(isJudge()?'أُنجزت المهمة.':'سُجّل التنفيذ وأُشعر القاضي للتأكيد.'):
+  const message=button.dataset.taskTransition==='execute'?(isJudge()?'أُنجزت المهمة.':(profileRole(state.tasks.find(t=>t.id===button.dataset.taskId)?.created_by)==='judge'||!state.tasks.find(t=>t.id===button.dataset.taskId)?'سُجّل التنفيذ وأُشعر القاضي للتأكيد.':'سُجّل التنفيذ وأُشعر مرسل المهمة.')):
    button.dataset.taskTransition==='confirm'?'تم تأكيد الإنجاز.':'أُعيدت المهمة للموظف للاستكمال.';
   notify(message,'success');
  }catch{notify('تعذّر تحديث حالة المهمة.','error');}
