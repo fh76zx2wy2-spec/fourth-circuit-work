@@ -865,3 +865,4 @@ html[data-theme="dark"] .lc-n{color:#f0925f}html[data-theme="dark"] .lc-done{col
 html:has(.modal-backdrop),body:has(.modal-backdrop){overflow:hidden}
 .att-item{min-width:0}.att-info{flex:1 1 auto}
 @media(max-width:760px){.detail-grid,.circuit-app .detail-grid{grid-template-columns:minmax(0,1fr)}.modal-head{flex-wrap:wrap}.modal-head>div:first-child{min-width:0;flex:1 1 60%}}
+.reply-modal{max-width:620px}.reply-modal textarea{min-height:150px;resize:vertical}.reply-card .reply-body{white-space:pre-wrap;max-height:260px;overflow:auto;margin:6px 0 8px}
