@@ -2347,6 +2347,8 @@ function taskViewMembership(task){
  const sent=!mailboxTask(task)&&(state.viewAs?task.created_by===viewerId():(task.sent_by_me??(task.created_by===actorId())));
  const pending=a=>assignmentState(a)==='pending';
  if(!isJudge()&&sent&&task.sender_ack_at&&!mine)return {mine:false,sent:false,done:false,pending:false,all:false};
+ // توجيه القاضي على مهمة أرسلها الموظف يبقى ظاهرًا له في «المرسلة» حتى يضغط «اطّلعت»، ولو اكتملت المهمة.
+ if(!isJudge()&&sent&&task.judge_directive&&!task.sender_ack_at)return {mine:false,sent:true,done:false,pending:false,all:false};
  // المهمة المكتملة تختفي من عند الموظف فور اكتمالها، مرسلة كانت أو واردة.
  if(!isJudge()&&taskComplete(task))return {mine:false,sent:false,done:false,pending:false,all:false};
  return {
