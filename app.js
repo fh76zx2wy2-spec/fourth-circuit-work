@@ -814,7 +814,7 @@ async function voiceStart(){
   voice.rec=new MediaRecorder(voice.stream,mime?{mimeType:mime}:undefined);
   voice.rec.ondataavailable=e=>{if(e.data?.size)voice.chunks.push(e.data);};
   voice.rec.onstop=()=>void voiceSave();
-  voice.rec.start(1000);voice.start=Date.now();
+  voice.rec.start();voice.start=Date.now();
   voice.timer=setInterval(()=>{const el=document.querySelector('[data-voice-clock]');const ms=Date.now()-voice.start;if(el)el.textContent=mmss(ms/1000);if(ms>=VOICE_MAX_MS)voiceStop();},500);
  }catch(e){voice.rec=null;voice.stream?.getTracks().forEach(t=>t.stop());voice.error='تعذّر تشغيل الميكروفون. اسمح للمنظم باستخدامه من إعدادات المتصفح.';}
  voiceRefresh();
@@ -839,9 +839,13 @@ async function voiceSave(){
 }
 async function voicePlay(id,btn){
  const v=(voice.list||[]).find(x=>x.id===id);if(!v)return;
- const {data,error}=await state.client.storage.from(VOICE_BUCKET).createSignedUrl(v.path,1800);
- if(error)return notify('تعذّر التشغيل: '+error.message,'error');
- const a=document.createElement('audio');a.controls=true;a.src=data.signedUrl;a.className='voice-audio';a.preload='auto';
+ btn.disabled=true;btn.textContent='جارٍ التحميل…';
+ // يُنزَّل الملف كاملًا ثم يُشغَّل من الجهاز: أضمن في سفاري الآيفون من التشغيل عبر الرابط مباشرة.
+ const {data,error}=await state.client.storage.from(VOICE_BUCKET).download(v.path);
+ if(error||!data){btn.disabled=false;btn.textContent='▶︎ '+mmss(v.seconds);return notify('تعذّر التشغيل: '+(error?.message||''),'error');}
+ const url=URL.createObjectURL(new Blob([data],{type:v.mime||data.type||'audio/mp4'}));
+ const a=document.createElement('audio');a.controls=true;a.playsInline=true;a.src=url;a.className='voice-audio';a.preload='auto';
+ a.onerror=()=>notify('هذا التسجيل لا يعمل على هذا الجهاز. التسجيلات الجديدة تعمل بعد التحديث.','error');
  btn.replaceWith(a);a.play().catch(()=>{});
 }
 async function voiceDelete(id){
