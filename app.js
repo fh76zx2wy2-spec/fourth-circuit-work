@@ -1232,7 +1232,7 @@ function weeklyPage(){
 
 // ================= الإعدادات =================
 // آخر إصدار من «مساعد تقاضي» (يُحدَّث مع كل إصدار جديد للإضافة).
-const EXTENSION_LATEST='1.18.0';
+const EXTENSION_LATEST='1.21.0';
 let systemStatus=null;
 async function loadSystemStatus(){
  if(!isJudge()||DEMO||!state.client)return;
@@ -2896,6 +2896,27 @@ window.taqadiBridge={
   if(error)return {error:error.message};
   for(const r of rows||[])caseRequests.delete(caseDigits(r.case_number));
   return {saved:data};
+ },
+ // مرفقات جلسات الغد من «مساعد تقاضي»: ملف PDF واحد لكل قضية في «مرفقاتي» (للقاضي وحده، ويُحذف بعد 5 أيام).
+ async attachmentsDone(label){
+  if(!state.client||!state.user||!isJudge())return {skipped:true};
+  const {data,error}=await state.client.from('judge_attachments').select('case_number').eq('name',`مرفقات تقاضي ${label}.pdf`).gt('expires_at',new Date().toISOString());
+  return error?{error:error.message}:{done:[...new Set((data||[]).map(r=>r.case_number))]};
+ },
+ async saveCaseAttachments(caseNumber,label,b64){
+  if(!state.client||!state.user||!isJudge())return {skipped:true};
+  touchActivity();
+  const cn=caseDigits(caseNumber);if(!cn)return {error:'رقم قضية غير صحيح'};
+  const bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  const name=`مرفقات تقاضي ${label}.pdf`,path=`${cn}/${crypto.randomUUID()}.pdf`;
+  const old=await state.client.from('judge_attachments').select('id,path').eq('case_number',cn).eq('name',name);
+  const row=await state.client.from('judge_attachments').insert({case_number:cn,name,path,size:bytes.length,mime:'application/pdf'}).select('id').single();
+  if(row.error)return {error:row.error.message};
+  const up=await state.client.storage.from(ATT_BUCKET).upload(path,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});
+  if(up.error){await state.client.from('judge_attachments').delete().eq('id',row.data.id);return {error:up.error.message};}
+  for(const o of old.data||[]){await state.client.storage.from(ATT_BUCKET).remove([o.path]);await state.client.from('judge_attachments').delete().eq('id',o.id);}
+  void loadAttachments(true);
+  return {ok:true};
  },
  // روابط دخول الجلسات (تيمز) من قائمة تقاضي: تُحفظ للقاضي وحده.
  async saveSessionLinks(iso,items){
