@@ -2909,7 +2909,10 @@ window.taqadiBridge={
   const cn=caseDigits(caseNumber);if(!cn)return {error:'رقم قضية غير صحيح'};
   const bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   const name=`مرفقات تقاضي ${label}.pdf`,path=`${cn}/${crypto.randomUUID()}.pdf`;
-  const old=await state.client.from('judge_attachments').select('id,path').eq('case_number',cn).eq('name',name);
+  const old=await state.client.from('judge_attachments').select('id,path,size').eq('case_number',cn).eq('name',name);
+  // لا يُستبدل ملف سليم بنسخة ناقصة (انقطاع الشبكة أثناء السحب مثلًا): الأصغر كثيرًا من السابق يُترك ويبقى السابق.
+  const prev=Math.max(0,...(old.data||[]).map(o=>o.size||0));
+  if(prev&&bytes.length<prev*0.6)return {ok:true,kept:true};
   const row=await state.client.from('judge_attachments').insert({case_number:cn,name,path,size:bytes.length,mime:'application/pdf',...(/^\d{4}-\d{2}-\d{2}$/.test(sessionIso||'')?{expires_at:new Date(Date.parse(sessionIso+'T21:00:00Z')+2*864e5).toISOString()}:{})}).select('id').single();
   if(row.error)return {error:row.error.message};
   const up=await state.client.storage.from(ATT_BUCKET).upload(path,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});
