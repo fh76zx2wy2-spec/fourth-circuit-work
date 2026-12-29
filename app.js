@@ -1232,7 +1232,7 @@ function weeklyPage(){
 
 // ================= الإعدادات =================
 // آخر إصدار من «مساعد تقاضي» (يُحدَّث مع كل إصدار جديد للإضافة).
-const EXTENSION_LATEST='1.21.0';
+const EXTENSION_LATEST='1.22.0';
 let systemStatus=null;
 async function loadSystemStatus(){
  if(!isJudge()||DEMO||!state.client)return;
@@ -2903,14 +2903,14 @@ window.taqadiBridge={
   const {data,error}=await state.client.from('judge_attachments').select('case_number').eq('name',`مرفقات تقاضي ${label}.pdf`).gt('expires_at',new Date().toISOString());
   return error?{error:error.message}:{done:[...new Set((data||[]).map(r=>r.case_number))]};
  },
- async saveCaseAttachments(caseNumber,label,b64){
+ async saveCaseAttachments(caseNumber,label,b64,sessionIso){
   if(!state.client||!state.user||!isJudge())return {skipped:true};
   touchActivity();
   const cn=caseDigits(caseNumber);if(!cn)return {error:'رقم قضية غير صحيح'};
   const bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   const name=`مرفقات تقاضي ${label}.pdf`,path=`${cn}/${crypto.randomUUID()}.pdf`;
   const old=await state.client.from('judge_attachments').select('id,path').eq('case_number',cn).eq('name',name);
-  const row=await state.client.from('judge_attachments').insert({case_number:cn,name,path,size:bytes.length,mime:'application/pdf'}).select('id').single();
+  const row=await state.client.from('judge_attachments').insert({case_number:cn,name,path,size:bytes.length,mime:'application/pdf',...(/^\d{4}-\d{2}-\d{2}$/.test(sessionIso||'')?{expires_at:new Date(Date.parse(sessionIso+'T21:00:00Z')+2*864e5).toISOString()}:{})}).select('id').single();
   if(row.error)return {error:row.error.message};
   const up=await state.client.storage.from(ATT_BUCKET).upload(path,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});
   if(up.error){await state.client.from('judge_attachments').delete().eq('id',row.data.id);return {error:up.error.message};}
