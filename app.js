@@ -784,6 +784,79 @@ async function uploadSimilarIndex(file){
 }
 document.addEventListener('change',e=>{if(e.target.matches?.('[data-similar-file]')&&e.target.files[0]){void uploadSimilarIndex(e.target.files[0]);e.target.value='';}});
 document.addEventListener('click',e=>{if(e.target.closest?.('.join-btn'))e.stopPropagation();},true);
+// ===== تسجيلات القاضي الصوتية في القضية: تُسجَّل في المتصفح وتُحفظ في المنظم وحده، ولا يراها غيره =====
+const VOICE_BUCKET='judge-voice',VOICE_MAX_MS=10*60e3;
+const voice={caseId:null,list:null,rec:null,stream:null,chunks:[],start:0,timer:null,busy:false,error:''};
+const voiceMime=()=>{for(const m of ['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'])try{if(window.MediaRecorder?.isTypeSupported?.(m))return m;}catch{}return '';};
+const mmss=sec=>`${Math.floor(sec/60)}:${String(Math.floor(sec%60)).padStart(2,'0')}`;
+function voicePanel(caseId){
+ if(!isJudge()||!caseId)return '';
+ if(voice.caseId!==caseId){voice.caseId=caseId;voice.list=null;voice.error='';}
+ if(voice.list===null&&!voice.busy)void loadVoice(caseId);
+ const recording=!!voice.rec;
+ const items=(voice.list||[]).map(v=>`<li class="voice-item" data-voice-id="${esc(v.id)}"><button type="button" class="btn btn-small btn-soft" data-voice-play="${esc(v.id)}" aria-label="تشغيل التسجيل">▶︎ ${mmss(v.seconds)}</button><span class="voice-when">${stamp(v.created_at)}</span><button type="button" class="icon-button voice-del" data-voice-del="${esc(v.id)}" aria-label="حذف التسجيل" title="حذف">✕</button></li>`).join('');
+ return `<div class="voice-box" id="voice-box"><div class="voice-head"><span class="form-label" style="margin:0">التسجيلات الصوتية</span>
+  ${recording?`<button type="button" class="btn btn-small btn-danger" data-voice="stop">■ إيقاف وحفظ <span data-voice-clock>0:00</span></button>`:`<button type="button" class="btn btn-small btn-soft" data-voice="start" ${voice.busy||!window.MediaRecorder?'disabled':''}>${voice.busy?'جارٍ الحفظ…':'🎙 تسجيل'}</button>`}</div>
+  ${voice.error?`<p class="case-error" role="alert">${esc(voice.error)}</p>`:''}
+  ${items?`<ul class="voice-list">${items}</ul>`:''}</div>`;
+}
+function voiceRefresh(){const b=document.getElementById('voice-box');if(b)b.outerHTML=voicePanel(voice.caseId);}
+async function loadVoice(caseId){
+ const {data,error}=await state.client.from('judge_voice_notes').select('id,path,mime,seconds,created_at').eq('case_id',caseId).order('created_at',{ascending:false});
+ if(voice.caseId!==caseId)return;
+ voice.list=error?[]:data||[];if(error)voice.error='تعذّر تحميل التسجيلات: '+error.message;voiceRefresh();
+}
+async function voiceStart(){
+ voice.error='';
+ try{
+  voice.stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=voiceMime();voice.chunks=[];
+  voice.rec=new MediaRecorder(voice.stream,mime?{mimeType:mime}:undefined);
+  voice.rec.ondataavailable=e=>{if(e.data?.size)voice.chunks.push(e.data);};
+  voice.rec.onstop=()=>void voiceSave();
+  voice.rec.start(1000);voice.start=Date.now();
+  voice.timer=setInterval(()=>{const el=document.querySelector('[data-voice-clock]');const ms=Date.now()-voice.start;if(el)el.textContent=mmss(ms/1000);if(ms>=VOICE_MAX_MS)voiceStop();},500);
+ }catch(e){voice.rec=null;voice.stream?.getTracks().forEach(t=>t.stop());voice.error='تعذّر تشغيل الميكروفون. اسمح للمنظم باستخدامه من إعدادات المتصفح.';}
+ voiceRefresh();
+}
+function voiceStop(){clearInterval(voice.timer);if(voice.rec&&voice.rec.state!=='inactive')voice.rec.stop();}
+async function voiceSave(){
+ const rec=voice.rec,caseId=voice.caseId,seconds=Math.max(1,Math.round((Date.now()-voice.start)/1000));
+ voice.stream?.getTracks().forEach(t=>t.stop());voice.rec=null;voice.stream=null;voice.busy=true;voiceRefresh();
+ try{
+  const mime=(rec?.mimeType||'audio/webm').split(';')[0];
+  const blob=new Blob(voice.chunks,{type:mime});voice.chunks=[];
+  if(!blob.size)throw new Error('لم يُسجَّل صوت.');
+  const ext=mime==='audio/mp4'?'m4a':mime==='audio/ogg'?'ogg':'webm';
+  const path=`${caseId}/${crypto.randomUUID()}.${ext}`;
+  const up=await state.client.storage.from(VOICE_BUCKET).upload(path,blob,{contentType:mime,upsert:false});
+  if(up.error)throw new Error(up.error.message);
+  const {error}=await state.client.from('judge_voice_notes').insert({case_id:caseId,path,mime,size:blob.size,seconds});
+  if(error){await state.client.storage.from(VOICE_BUCKET).remove([path]);throw new Error(error.message);}
+  voice.busy=false;voice.list=null;notify('حُفظ التسجيل.','success');
+  if(voice.caseId===caseId)await loadVoice(caseId);
+ }catch(e){voice.busy=false;voice.error='تعذّر حفظ التسجيل: '+e.message;voiceRefresh();}
+}
+async function voicePlay(id,btn){
+ const v=(voice.list||[]).find(x=>x.id===id);if(!v)return;
+ const {data,error}=await state.client.storage.from(VOICE_BUCKET).createSignedUrl(v.path,1800);
+ if(error)return notify('تعذّر التشغيل: '+error.message,'error');
+ const a=document.createElement('audio');a.controls=true;a.src=data.signedUrl;a.className='voice-audio';a.preload='auto';
+ btn.replaceWith(a);a.play().catch(()=>{});
+}
+async function voiceDelete(id){
+ const v=(voice.list||[]).find(x=>x.id===id);if(!v||!confirm('حذف هذا التسجيل نهائيًا؟'))return;
+ const {error}=await state.client.from('judge_voice_notes').delete().eq('id',id);
+ if(error)return notify('تعذّر الحذف: '+error.message,'error');
+ await state.client.storage.from(VOICE_BUCKET).remove([v.path]);
+ voice.list=voice.list.filter(x=>x.id!==id);voiceRefresh();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-voice],[data-voice-play],[data-voice-del]');if(!b||!isJudge())return;
+ e.preventDefault();e.stopPropagation();
+ if(b.dataset.voice==='start')void voiceStart();else if(b.dataset.voice==='stop')voiceStop();
+ else if(b.dataset.voicePlay)void voicePlay(b.dataset.voicePlay,b);else if(b.dataset.voiceDel)void voiceDelete(b.dataset.voiceDel);
+},true);
 // ===== الإفادة الواردة: عند «وردت» للإفادة أو «ورد» لتقرير الخبير يُكتب نصها أو يُرفق ملفها، وتظهر للقاضي في القضية =====
 const REPLY_BUCKET='followup-replies',REPLY_MAX=10*1024*1024;
 let replyPrompt=null;const replyCache=new Map();
@@ -2015,6 +2088,7 @@ function preparationPanel(){
    </div>
    <label class="form-label" for="judge-notes">ملاحظات القاضي الخاصة</label>
    <textarea id="judge-notes" class="input" name="judge_notes" rows="4">${esc(judge_notes||'')}</textarea>
+   ${voicePanel(preparation.caseId)}
    <input type="hidden" name="consult_notes" value="${esc(consult_notes||'')}">
    <div class="case-entry-actions" style="margin-top:10px">
     <button type="submit" class="btn btn-soft">حفظ تحضير الجلسة</button>
