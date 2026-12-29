@@ -1232,7 +1232,7 @@ function weeklyPage(){
 
 // ================= الإعدادات =================
 // آخر إصدار من «مساعد تقاضي» (يُحدَّث مع كل إصدار جديد للإضافة).
-const EXTENSION_LATEST='1.22.1';
+const EXTENSION_LATEST='1.23.0';
 let systemStatus=null;
 async function loadSystemStatus(){
  if(!isJudge()||DEMO||!state.client)return;
@@ -2917,6 +2917,13 @@ window.taqadiBridge={
   for(const o of old.data||[]){await state.client.storage.from(ATT_BUCKET).remove([o.path]);await state.client.from('judge_attachments').delete().eq('id',o.id);}
   void loadAttachments(true);
   return {ok:true};
+ },
+ // فهرس «حكم مشابه» من «بيانات الباحث.json» يرفعه «مساعد تقاضي» تلقائيًا عند تغيّره.
+ async replaceSimilarIndex(items){
+  if(!state.client||!state.user||!isJudge())return {skipped:true};
+  const {data,error}=await state.client.rpc('replace_similar_index',{p_items:items||[]});
+  if(!error){similarIdx=null;void loadJudgeExtras(true);}
+  return error?{error:error.message}:{saved:data};
  },
  // روابط دخول الجلسات (تيمز) من قائمة تقاضي: تُحفظ للقاضي وحده.
  async saveSessionLinks(iso,items){
