@@ -2915,6 +2915,14 @@ window.taqadiBridge={
   if(!error)void loadAttachments(true);
   return error?{error:error.message}:{ok:true,moved:(data||[]).length};
  },
+ async caseInfo(caseNumber){
+  // نص الدعوى والطلبات لصفحة الغلاف في ملف المرفقات (للقاضي وحده).
+  if(!state.client||!state.user||!isJudge())return null;
+  const n=String(caseNumber||'');if(!/^\d{6,12}$/.test(n))return null;
+  let c=(state.cases||[]).filter(x=>x.case_number===n).sort((a,b)=>String(b.session_date||'').localeCompare(String(a.session_date||'')))[0];
+  if(!c){const {data}=await state.client.from('cases').select('plaintiffs,defendants,case_type,claim_summary,claim_requests,session_date').eq('case_number',n).order('session_date',{ascending:false}).limit(1);c=data?.[0];}
+  return c?{plaintiffs:c.plaintiffs||'',defendants:c.defendants||'',case_type:c.case_type||'',claim:c.claim_summary||'',requests:c.claim_requests||''}:null;
+ },
  async saveCaseAttachments(caseNumber,label,b64,sessionIso){
   if(!state.client||!state.user||!isJudge())return {skipped:true};
   touchActivity();
