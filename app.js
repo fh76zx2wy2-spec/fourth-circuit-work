@@ -1232,7 +1232,7 @@ function weeklyPage(){
 
 // ================= الإعدادات =================
 // آخر إصدار من «مساعد تقاضي» (يُحدَّث مع كل إصدار جديد للإضافة).
-const EXTENSION_LATEST='1.25.1';
+const EXTENSION_LATEST='1.25.2';
 let systemStatus=null;
 async function loadSystemStatus(){
  if(!isJudge()||DEMO||!state.client)return;
@@ -2900,8 +2900,20 @@ window.taqadiBridge={
  // مرفقات جلسات الغد من «مساعد تقاضي»: ملف PDF واحد لكل قضية في «مرفقاتي» (للقاضي وحده، ويُحذف بعد 5 أيام).
  async attachmentsDone(label){
   if(!state.client||!state.user||!isJudge())return {skipped:true};
-  const {data,error}=await state.client.from('judge_attachments').select('case_number').eq('name',`مرفقات تقاضي ${label}.pdf`).gt('expires_at',new Date().toISOString());
-  return error?{error:error.message}:{done:[...new Set((data||[]).map(r=>r.case_number))]};
+  const {data,error}=await state.client.from('judge_attachments').select('case_number,name').like('name','مرفقات تقاضي %').gt('expires_at',new Date().toISOString());
+  if(error)return {error:error.message};
+  const want=`مرفقات تقاضي ${label}.pdf`,done=new Set(),others=new Set();
+  for(const r of data||[])(r.name===want?done:others).add(r.case_number);
+  return {done:[...done],others:[...others].filter(n=>!done.has(n))};
+ },
+ // قضية تغيّر موعد جلستها: يُنقل ملفها السابق إلى الموعد الجديد بدل سحب مرفقاتها من جديد.
+ async relabelCaseAttachments(caseNumber,label,sessionIso){
+  if(!state.client||!state.user||!isJudge())return {skipped:true};
+  const cn=caseDigits(caseNumber);
+  const exp=/^\d{4}-\d{2}-\d{2}$/.test(sessionIso||'')?new Date(Date.parse(sessionIso+'T21:00:00Z')+2*864e5).toISOString():null;
+  const {data,error}=await state.client.from('judge_attachments').update({name:`مرفقات تقاضي ${label}.pdf`,...(exp?{expires_at:exp}:{})}).eq('case_number',cn).like('name','مرفقات تقاضي %').select('id');
+  if(!error)void loadAttachments(true);
+  return error?{error:error.message}:{ok:true,moved:(data||[]).length};
  },
  async saveCaseAttachments(caseNumber,label,b64,sessionIso){
   if(!state.client||!state.user||!isJudge())return {skipped:true};
@@ -2909,7 +2921,7 @@ window.taqadiBridge={
   const cn=caseDigits(caseNumber);if(!cn)return {error:'رقم قضية غير صحيح'};
   const bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   const name=`مرفقات تقاضي ${label}.pdf`,path=`${cn}/${crypto.randomUUID()}.pdf`;
-  const old=await state.client.from('judge_attachments').select('id,path,size').eq('case_number',cn).eq('name',name);
+  const old=await state.client.from('judge_attachments').select('id,path,size').eq('case_number',cn).like('name','مرفقات تقاضي %');
   // لا يُستبدل ملف سليم بنسخة ناقصة (انقطاع الشبكة أثناء السحب مثلًا): الأصغر كثيرًا من السابق يُترك ويبقى السابق.
   const prev=Math.max(0,...(old.data||[]).map(o=>o.size||0));
   if(prev&&bytes.length<prev*0.6)return {ok:true,kept:true};
