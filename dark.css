@@ -529,6 +529,9 @@ html[data-theme="dark"] .att-item{border:1px solid #384a3f}
 html[data-theme="dark"] .att-info small{color:#a6aeaa}
 html[data-theme="dark"] .att-del{color:#d18585}
 html[data-theme="dark"] .sim-hint{color:var(--muted,#a4a4b1)}
+html[data-theme="dark"] .edit-flag.open{color:#8fe0b0;background:#12281d;border-color:#2c5a40}
+html[data-theme="dark"] .edit-flag.locked{color:#e7cf8f;background:#2a2413;border-color:#5a4d23}
+html[data-theme="dark"] .simple-flag{color:#9fc6f3;background:#13233a;border-color:#2c486e}
 /* diwan/workspace.css */
 html[data-theme="dark"] #diwan-slot .diwan-page-head p{color:var(--muted)}
 html[data-theme="dark"] #diwan-slot .diwan-status{color:var(--text)}

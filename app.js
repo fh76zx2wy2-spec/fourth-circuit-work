@@ -765,12 +765,42 @@ function similarFor(c){
  if(q.size>=3)for(const r of similarIdx){if(r.n===c.case_number)continue;let hit=0;for(const w of q)if(r.w.has(w))hit++;const score=hit/Math.sqrt(q.size*Math.max(8,r.w.size));if(hit>=4&&score>(best?.score||0.18))best={...r,score};}
  similarMemo.set(key,best);return best;
 }
+// ===== قابلة للتقديم (للقاضي وحده): هل لا تزال الجلسة قابلة للتعديل في تقاضي، وهل نوعها بسيط يُنهى بجلسة =====
+// تقاضي يقفل تعديل/تقديم الجلسة إذا بقي عليها ثلاثة أيام عمل أو أقل. عدّل الرقم إن اختلف السلوك فعليًا.
+const TAQADI_LOCK_WORKDAYS=3;
+const isWorkday=iso=>![5,6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay());
+// عدد أيام العمل بعد from وحتى to (شاملة to).
+function workdaysAfter(fromIso,toIso){let n=0,d=fromIso,g=0;while(d<toIso&&g++<120){d=addDays(d,1);if(isWorkday(d))n++;}return n;}
+// آخر يوم (ISO) تبقى فيه الجلسة قابلة للتعديل: أكبر يوم يبقى بعده أكثر من مدة القفل من أيام العمل.
+function lastEditableDate(sessionIso){const need=TAQADI_LOCK_WORKDAYS+1;let d=addDays(sessionIso,-1),g=0;while(workdaysAfter(d,sessionIso)<need&&g++<120)d=addDays(d,-1);return d;}
+// تصنيف القاضي للقضايا البسيطة (التي تُنهى غالبًا بجلسة واحدة) — عدّل الكلمات متى شئت.
+const SIMPLE_RULES=[
+ ['اتصالات',['اتصالات','موبايلي','زين','ليبارا','stc','lebara']],
+ ['كهرباء/طاقة',['الكهرباء','السعودية للكهرباء','شركة الطاقة']],
+ ['مياه',['شركة المياه','المياه الوطنية','الصرف الصحي']],
+ ['قرض/تمويل',['قرض','القرض','تمويل','تقسيط','مرابحة']],
+ ['تأجير سيارات',['إيجار منقول','تأجير','استئجار','مركبة','سيارة']],
+ ['مخالفات مرورية',['مخالفات','المخالفات','مخالفة مرورية','ساهر','وزارة النقل','نقل المخالفات']],
+ ['حادث مروري',['حادث','الحادث المروري','نجم','تصادم']],
+ ['تحويل خاطئ',['تحويل خاطئ','تحويل بالخطأ','حوّل','حوالة خاطئة','مبلغ محوّل']],
+ ['مديونية مُقرّ بها',['إقرار','أقر المدعى','مقرّ بها']],
+];
+function simpleTag(c){const hay=`${c.case_type||''} ${c.claim_summary||''} ${c.plaintiffs||''} ${c.defendants||''}`;for(const [tag,kws] of SIMPLE_RULES)if(kws.some(k=>hay.includes(k)))return tag;return '';}
+function bringForwardFlags(c){
+ if(!c.session_date||c.session_date<todayRiyadh())return '';
+ const last=lastEditableDate(c.session_date),editable=todayRiyadh()<=last,lp=hijriParts(last);
+ const edit=editable
+  ?`<span class="edit-flag open" title="آخر يوم تقدر تقدّمها أو تعدّلها في تقاضي">↔ تُعدَّل حتى ${lp.day} ${HIJRI_MONTHS[lp.month-1]}</span>`
+  :`<span class="edit-flag locked" title="أقفلها تقاضي (٣ أيام عمل أو أقل)">⊘ مقفلة للتعديل</span>`;
+ const st=simpleTag(c);
+ return `${edit}${st?`<span class="simple-flag" title="نوع يُنهى غالبًا بجلسة واحدة — مرشّح للتقديم">● بسيطة · ${esc(st)}</span>`:''}`;
+}
 function judgeSessionLine(c){
  if(!isJudge())return '';
  if(judgeLinks===null||similarIdx===null)void loadJudgeExtras();
- const url=judgeLinks?.get(c.case_number+'|'+c.session_date),sim=similarFor(c);
- if(!url&&!sim)return '';
- return `<div class="judge-extra">${url?`<a class="btn btn-small btn-primary join-btn" href="${esc(url)}" target="_blank" rel="noopener" data-stop>دخول الجلسة</a>`:''}${sim?`<span class="sim-hint" title="${esc(sim.c)}">حكم مشابه: ${caseNumberButton(sim.n)}<small>${esc(sim.c)}${sim.t?' · '+esc(sim.t):''}</small></span>`:''}</div>`;
+ const url=judgeLinks?.get(c.case_number+'|'+c.session_date),sim=similarFor(c),flags=bringForwardFlags(c);
+ if(!url&&!sim&&!flags)return '';
+ return `<div class="judge-extra">${url?`<a class="btn btn-small btn-primary join-btn" href="${esc(url)}" target="_blank" rel="noopener" data-stop>دخول الجلسة</a>`:''}${sim?`<span class="sim-hint" title="${esc(sim.c)}">حكم مشابه: ${caseNumberButton(sim.n)}<small>${esc(sim.c)}${sim.t?' · '+esc(sim.t):''}</small></span>`:''}${flags}</div>`;
 }
 async function uploadSimilarIndex(file){
  try{
