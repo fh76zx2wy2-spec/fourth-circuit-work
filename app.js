@@ -773,27 +773,37 @@ const isWorkday=iso=>![5,6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay());
 function workdaysAfter(fromIso,toIso){let n=0,d=fromIso,g=0;while(d<toIso&&g++<120){d=addDays(d,1);if(isWorkday(d))n++;}return n;}
 // آخر يوم (ISO) تبقى فيه الجلسة قابلة للتعديل: أكبر يوم يبقى بعده أكثر من مدة القفل من أيام العمل.
 function lastEditableDate(sessionIso){const need=TAQADI_LOCK_WORKDAYS+1;let d=addDays(sessionIso,-1),g=0;while(workdaysAfter(d,sessionIso)<need&&g++<120)d=addDays(d,-1);return d;}
-// تصنيف القاضي للقضايا البسيطة (التي تُنهى غالبًا بجلسة واحدة) — عدّل الكلمات متى شئت.
-const SIMPLE_RULES=[
- ['اتصالات',['اتصالات','موبايلي','زين','ليبارا','stc','lebara']],
- ['كهرباء/طاقة',['الكهرباء','السعودية للكهرباء','شركة الطاقة']],
- ['مياه',['شركة المياه','المياه الوطنية','الصرف الصحي']],
- ['قرض/تمويل',['قرض','القرض','تمويل','تقسيط','مرابحة']],
- ['تأجير سيارات',['إيجار منقول','تأجير','استئجار','مركبة','سيارة']],
- ['مخالفات مرورية',['مخالفات','المخالفات','مخالفة مرورية','ساهر','وزارة النقل','نقل المخالفات']],
- ['حادث مروري',['حادث','الحادث المروري','نجم','تصادم']],
- ['تحويل خاطئ',['تحويل خاطئ','تحويل بالخطأ','حوّل','حوالة خاطئة','مبلغ محوّل']],
- ['مديونية مُقرّ بها',['إقرار','أقر المدعى','مقرّ بها']],
-];
-function simpleTag(c){const hay=`${c.case_type||''} ${c.claim_summary||''} ${c.plaintiffs||''} ${c.defendants||''}`;for(const [tag,kws] of SIMPLE_RULES)if(kws.some(k=>hay.includes(k)))return tag;return '';}
+// تصنيف القاضي للقضايا البسيطة (تُنهى غالبًا بجلسة واحدة). دقيق عمدًا: يعتمد على نوع القضية الرسمي
+// وعبارات محددة، فلا يَعُدّ شراء مركبة أو إيجار عقار تأجيرَ سيارات. عدّل العبارات متى شئت.
+function simpleTag(c){
+ const ct=c.case_type||'',cl=c.claim_summary||'',hay=`${ct} ${cl}`;
+ if(ct.includes('إيجار منقول'))return 'تأجير سيارات';            // عقد إيجار منقول (مركبة) — لا الشراء ولا إيجار العقار
+ if(/نقل (ال)?مخالفات|إلزام بالمخالفات|سداد المخالفات|تحمّل المخالفات|تحمل المخالفات/.test(hay))return 'نقل مخالفات';
+ if(/مخالفات (وزارة )?النقل|مخالفة مرورية|ساهر/.test(hay))return 'مخالفات مرورية';
+ if(/حادث مروري|تصادم|تقرير نجم|شركة نجم/.test(hay))return 'حادث مروري';
+ if(ct.includes('عقد قرض')||/(^|\s)قرض|تمويل شخصي|تقسيط|مرابحة/.test(cl))return 'قرض/تمويل';
+ if(/شركة الاتصالات|الاتصالات السعودية|موبايلي|زين للاتصالات/.test(hay)||/\bstc\b/i.test(hay))return 'اتصالات';
+ if(/الشركة السعودية للكهرباء|شركة الكهرباء/.test(hay))return 'كهرباء';
+ if(/شركة المياه|المياه الوطنية/.test(hay))return 'مياه';
+ if(/تحويل خاطئ|تحويل بالخطأ|حوالة خاطئة|حُوّل بالخطأ|محوّل بالخطأ/.test(hay))return 'تحويل خاطئ';
+ return '';
+}
+// لا تُقترح للتقديم: أكثر من ٣ جلسات، أو فيها خبير، أو رُفعت للدراسة.
+function blockBringForward(c){
+ if((Number(c.session_number)||0)>3)return true;
+ const txt=`${c.claim_summary||''} ${c.last_session_summary||''} ${c.adjournment_reason||''} ${c.next_action||''} ${c.previous_minutes||''}`;
+ if(/خبير|الخبرة|خبرة|الخبير/.test(txt))return true;
+ if(/للدراسة|رُفعت للدراسة|رفعت للدراسة|رفعها للدراسة|رفع للدراسة/.test(txt))return true;
+ return false;
+}
 function bringForwardFlags(c){
  if(!c.session_date||c.session_date<todayRiyadh())return '';
  const last=lastEditableDate(c.session_date),editable=todayRiyadh()<=last,lp=hijriParts(last);
  const edit=editable
   ?`<span class="edit-flag open" title="آخر يوم تقدر تقدّمها أو تعدّلها في تقاضي">↔ تُعدَّل حتى ${lp.day} ${HIJRI_MONTHS[lp.month-1]}</span>`
   :`<span class="edit-flag locked" title="أقفلها تقاضي (٣ أيام عمل أو أقل)">⊘ مقفلة للتعديل</span>`;
- const st=simpleTag(c);
- return `${edit}${st?`<span class="simple-flag" title="نوع يُنهى غالبًا بجلسة واحدة — مرشّح للتقديم">● بسيطة · ${esc(st)}</span>`:''}`;
+ const tag=simpleTag(c),suggest=tag&&editable&&!blockBringForward(c);
+ return `${edit}${suggest?`<span class="simple-flag" title="نوع يُنهى غالبًا بجلسة واحدة ومستوفٍ للشروط (لا خبير، لا أكثر من ٣ جلسات، غير مرفوعة للدراسة) — مرشّحة للتقديم">◇ مقترحة للتقديم · ${esc(tag)}</span>`:''}`;
 }
 function judgeSessionLine(c){
  if(!isJudge())return '';
