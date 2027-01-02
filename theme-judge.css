@@ -1,86 +1,98 @@
-/* ثيم القاضي وحده: أخضر وزاري + ذهبي + واجهة زجاجية. يُفعّل بإضافة class="theme-judge" على body (للقاضي فقط).
-   تجريبي على حساب القاضي؛ الموظفون يبقون على الشكل الحالي. لإلغائه: حذف هذا الملف ورابطه وسطر التفعيل. */
+/* ثيم القاضي وحده: أبيض أساس، الأخضر والأسود خطوطًا رفيعة فقط (لا خانات ممتلئة)، والذهبي (أصفر غامق) للمسات.
+   يُفعّل بإضافة class="theme-judge" على body (للقاضي فقط). لإلغائه: حذف هذا الملف ورابطه وسطر التفعيل. */
 
 body.theme-judge{
-  --bg:#eaf1ed; --panel:rgba(255,255,255,.72); --surface:#eaf2ed; --border:#d7e5de;
-  --text:#143229; --muted:#5e776c;
-  --brown:#0f5132; --brown-dark:#0b3d27; --brown-light:#e6f0ea;
-  --green:#0f5132; --green-bg:#e6f0ea;
-  --gold:#c9a24a;
-  --shadow:0 10px 30px rgba(15,50,40,.09);
-  background:
-    radial-gradient(1100px 620px at 100% -8%, #dcebe3 0%, transparent 55%),
-    radial-gradient(900px 520px at 0% 2%, #e8f0ea 0%, transparent 52%),
-    linear-gradient(180deg,#eef4f1 0%,#e7efea 100%) fixed;
+  --bg:#ffffff; --panel:#ffffff; --surface:#fafaf8; --border:#ececea;
+  --text:#17181a; --muted:#6c6d70;
+  --brown:#1d6b4a; --brown-dark:#144f37; --brown-light:#eef5f1;
+  --green:#1d6b4a; --green-bg:#eef5f1;
+  --gold:#b4872a; --ink:#17181a;
+  --shadow:0 6px 20px rgba(20,20,20,.05);
+  background:#ffffff;
 }
 
-/* أسطح زجاجية */
+/* بطاقات بيضاء بحدود شعرية، مع خط لوني رفيع كلمسة */
 body.theme-judge .card,
 body.theme-judge .stat,
 body.theme-judge .case-row,
 body.theme-judge .aside-card,
 body.theme-judge .soft-box,
 body.theme-judge .sheet-card{
-  background:rgba(255,255,255,.66);
-  backdrop-filter:blur(14px) saturate(1.05);
-  -webkit-backdrop-filter:blur(14px) saturate(1.05);
-  border:1px solid rgba(255,255,255,.65);
-  box-shadow:0 10px 30px rgba(15,50,40,.08);
+  background:#fff; border:1px solid var(--border); box-shadow:var(--shadow);
+  backdrop-filter:none; -webkit-backdrop-filter:none;
 }
-body.theme-judge .sidebar{
-  background:rgba(255,255,255,.72);
-  backdrop-filter:blur(16px) saturate(1.05);
-  -webkit-backdrop-filter:blur(16px) saturate(1.05);
-  border-left:1px solid rgba(255,255,255,.6);
-}
-
-/* رأس أخضر وزاري بخط ذهبي */
-body.theme-judge .topbar,
-body.theme-judge .topbar-mobile{
-  background:rgba(15,81,50,.82);
-  backdrop-filter:blur(14px) saturate(1.1);
-  -webkit-backdrop-filter:blur(14px) saturate(1.1);
-  border-bottom:2px solid var(--gold);
-  color:#fff;
-}
-body.theme-judge .topbar-title,
-body.theme-judge .topbar-mobile *{color:#fff}
-body.theme-judge .topbar-date{color:rgba(255,255,255,.82)}
-body.theme-judge .topbar .icon-button{
-  background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.28); color:#fff;
-}
-
-/* لمسات ذهبية راقية */
+/* خط أخضر رفيع على جانب صفوف القضايا */
+body.theme-judge .case-row{border-inline-start:2px solid var(--green)}
+/* خط ذهبي رفيع أعلى بطاقات الإحصاء + أيقونة ذهبية */
 body.theme-judge .stat{border-top:2px solid var(--gold)}
-body.theme-judge .brand-icon{
-  background:linear-gradient(135deg,#0f5132,#0b3d27);
-  box-shadow:0 0 0 2px rgba(201,162,74,.55);
-}
-body.theme-judge .eyebrow,
 body.theme-judge .stat-icon{color:var(--gold)}
 
-/* ===== الوضع الليلي لثيم القاضي: أخضر داكن زجاجي ===== */
+/* الشريط العلوي: أبيض، بخط سفلي ذهبي رفيع فوق شعرة سوداء */
+body.theme-judge .topbar{
+  background:#fff; backdrop-filter:none; -webkit-backdrop-filter:none;
+  color:var(--text);
+  border-bottom:2px solid var(--gold);
+  box-shadow:inset 0 -3px 0 -2px rgba(23,24,26,.18);
+}
+body.theme-judge .topbar-title{color:var(--text)}
+body.theme-judge .topbar-date{color:var(--muted)}
+
+/* الشريط الجانبي: أبيض بخط فاصل شعري */
+body.theme-judge .sidebar{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none;border-left:1px solid var(--border)}
+/* العنصر النشط: بلا خانة خضراء ممتلئة — خط ذهبي على الحافة + نص داكن */
+body.theme-judge .nav button.active{
+  background:transparent; color:var(--text); font-weight:700;
+  border-inline-end:3px solid var(--gold); border-radius:8px;
+}
+body.theme-judge .nav button.active .nav-icon{color:var(--green)}
+
+/* لوحة العمل (الترويسة الكبيرة): بيضاء بدل الأخضر الممتلئ، بخط ذهبي علوي وخط أخضر جانبي */
+body.theme-judge .home-message{
+  background:#fff; color:var(--text);
+  border:1px solid var(--border);
+  border-top:3px solid var(--gold);
+  border-inline-start:3px solid var(--green);
+}
+body.theme-judge .home-message small{color:var(--muted)}
+body.theme-judge .home-message .btn{background:var(--green-bg);color:var(--green);border:1.5px solid var(--green)}
+
+/* الأزرار الرئيسية: لا خانة خضراء ممتلئة — إطار أخضر رفيع ونص أخضر على تعبئة فاتحة جدًا */
+body.theme-judge .btn-primary{
+  background:var(--green-bg); color:var(--green); border:1.5px solid var(--green);
+}
+body.theme-judge .btn-primary:hover{background:#e3efe8;border-color:var(--brown-dark)}
+body.theme-judge .btn-soft{background:#fff;color:var(--green);border:1px solid var(--border)}
+
+/* التبويبات/المقاطع النشطة: خط سفلي ذهبي بدل التعبئة */
+body.theme-judge .seg button.active,
+body.theme-judge .settings-seg button[aria-checked="true"]{
+  background:#fff; color:var(--text); font-weight:700;
+  border-bottom:2px solid var(--gold); border-radius:6px 6px 0 0;
+}
+
+/* الشعار: أبيض بإطار ذهبي ورمز أخضر (بدل المربع الأخضر الممتلئ) */
+body.theme-judge .brand-icon{
+  background:#fff; color:var(--green);
+  border:1.5px solid var(--gold); box-shadow:none;
+}
+body.theme-judge .eyebrow{color:var(--gold)}
+
+/* خطوط فاصلة سوداء شعرية */
+body.theme-judge .section-head{border-bottom:1px solid rgba(23,24,26,.12);padding-bottom:12px}
+body.theme-judge .poster-banner{background:#fff;color:var(--text);border:1px solid var(--border);border-top:3px solid var(--gold)}
+
+/* ===== وضع ليلي مبسّط (أسود أساس، نفس منطق الخطوط) ===== */
 html[data-theme="dark"] body.theme-judge{
-  --bg:#0d1714; --panel:rgba(22,37,31,.6); --surface:#14231d; --border:rgba(255,255,255,.09);
-  --text:#e7f0ec; --muted:#9fb3ab;
-  --brown:#46b488; --brown-dark:#37976e; --brown-light:#15261f;
-  --green:#46b488; --green-bg:#15261f;
-  --gold:#d5b76a;
-  --shadow:0 12px 34px rgba(0,0,0,.4);
-  background:
-    radial-gradient(1000px 600px at 100% -8%, #143a2c 0%, transparent 55%),
-    linear-gradient(180deg,#0e1a16 0%,#0b1310 100%) fixed;
+  --bg:#121315; --panel:#17191c; --surface:#16181b; --border:#2a2d31;
+  --text:#ecedee; --muted:#9a9ca0;
+  --brown:#4cbf93; --brown-dark:#3c9f78; --brown-light:#16241f;
+  --green:#4cbf93; --green-bg:#16241f; --gold:#d3a64a; --ink:#ecedee;
+  background:#121315;
 }
 html[data-theme="dark"] body.theme-judge .card,
 html[data-theme="dark"] body.theme-judge .stat,
 html[data-theme="dark"] body.theme-judge .case-row,
 html[data-theme="dark"] body.theme-judge .aside-card,
-html[data-theme="dark"] body.theme-judge .soft-box,
-html[data-theme="dark"] body.theme-judge .sidebar{
-  background:rgba(22,37,31,.55);
-  border:1px solid rgba(255,255,255,.09);
-}
+html[data-theme="dark"] body.theme-judge .sidebar,
 html[data-theme="dark"] body.theme-judge .topbar,
-html[data-theme="dark"] body.theme-judge .topbar-mobile{
-  background:rgba(11,40,28,.85); border-bottom-color:var(--gold);
-}
+html[data-theme="dark"] body.theme-judge .home-message{background:#17191c}
