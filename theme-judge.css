@@ -6,8 +6,8 @@
 body.theme-judge{
   --bg:#fff; --panel:#fff; --surface:#fafafa; --border:#e9e9e6;
   --text:#1a1a1a; --muted:#6c6d6a;
-  --brown:#087967; --brown-dark:#05604f; --brown-light:#eaf5f1;
-  --green:#087967; --green-bg:#eaf5f1;
+  --brown:#15803d; --brown-dark:#116a31; --brown-light:#eaf6ee;
+  --green:#15803d; --green-bg:#eaf6ee;
   --gold:#b4872a; --ink:#1a1a1a;
   --shadow:0 6px 20px rgba(20,20,20,.05);
 }
@@ -87,5 +87,21 @@ body.theme-judge .badge.approved{color:var(--green) !important;background:var(--
 body.theme-judge .eyebrow,body.theme-judge .section-eyebrow{color:var(--gold) !important}
 body.theme-judge .poster-banner{background:#fff !important;color:var(--text) !important;border:1px solid var(--border) !important;border-top:3px solid var(--gold) !important}
 
-/* ——— فواصل سوداء شعرية ——— */
-body.theme-judge .section-head{border-bottom:1px solid rgba(26,26,26,.12);padding-bottom:12px}
+/* ——— تكثيف اللمسات الذهبية لكسر الأبيض ——— */
+body.theme-judge .card,
+body.theme-judge .aside-card,
+body.theme-judge .soft-box{border-top:2px solid var(--gold) !important}
+body.theme-judge .time-pill{background:#f6edd6 !important;color:#8a6518 !important}
+body.theme-judge .avatar{background:#f6edd6 !important;color:#8a6518 !important}
+body.theme-judge .pill{background:#f6edd6 !important;color:#8a6518 !important}
+body.theme-judge .nav button.active{background:rgba(180,135,42,.08) !important}
+body.theme-judge .service-tile.active{background:rgba(180,135,42,.06) !important}
+body.theme-judge .modal-head{border-bottom:2px solid var(--gold) !important}
+body.theme-judge .divider-label{border-top:1px solid var(--gold) !important}
+body.theme-judge .field:focus,
+body.theme-judge .search:focus,
+body.theme-judge .input:focus,
+body.theme-judge textarea:focus{border-color:var(--gold) !important;box-shadow:0 0 0 3px rgba(180,135,42,.15) !important}
+
+/* ——— فواصل: خط ذهبي رفيع تحت ترويسات المقاطع ——— */
+body.theme-judge .section-head{border-bottom:1px solid rgba(180,135,42,.4);padding-bottom:12px}
