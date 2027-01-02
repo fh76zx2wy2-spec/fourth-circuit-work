@@ -1,0 +1,86 @@
+/* ثيم القاضي وحده: أخضر وزاري + ذهبي + واجهة زجاجية. يُفعّل بإضافة class="theme-judge" على body (للقاضي فقط).
+   تجريبي على حساب القاضي؛ الموظفون يبقون على الشكل الحالي. لإلغائه: حذف هذا الملف ورابطه وسطر التفعيل. */
+
+body.theme-judge{
+  --bg:#eaf1ed; --panel:rgba(255,255,255,.72); --surface:#eaf2ed; --border:#d7e5de;
+  --text:#143229; --muted:#5e776c;
+  --brown:#0f5132; --brown-dark:#0b3d27; --brown-light:#e6f0ea;
+  --green:#0f5132; --green-bg:#e6f0ea;
+  --gold:#c9a24a;
+  --shadow:0 10px 30px rgba(15,50,40,.09);
+  background:
+    radial-gradient(1100px 620px at 100% -8%, #dcebe3 0%, transparent 55%),
+    radial-gradient(900px 520px at 0% 2%, #e8f0ea 0%, transparent 52%),
+    linear-gradient(180deg,#eef4f1 0%,#e7efea 100%) fixed;
+}
+
+/* أسطح زجاجية */
+body.theme-judge .card,
+body.theme-judge .stat,
+body.theme-judge .case-row,
+body.theme-judge .aside-card,
+body.theme-judge .soft-box,
+body.theme-judge .sheet-card{
+  background:rgba(255,255,255,.66);
+  backdrop-filter:blur(14px) saturate(1.05);
+  -webkit-backdrop-filter:blur(14px) saturate(1.05);
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:0 10px 30px rgba(15,50,40,.08);
+}
+body.theme-judge .sidebar{
+  background:rgba(255,255,255,.72);
+  backdrop-filter:blur(16px) saturate(1.05);
+  -webkit-backdrop-filter:blur(16px) saturate(1.05);
+  border-left:1px solid rgba(255,255,255,.6);
+}
+
+/* رأس أخضر وزاري بخط ذهبي */
+body.theme-judge .topbar,
+body.theme-judge .topbar-mobile{
+  background:rgba(15,81,50,.82);
+  backdrop-filter:blur(14px) saturate(1.1);
+  -webkit-backdrop-filter:blur(14px) saturate(1.1);
+  border-bottom:2px solid var(--gold);
+  color:#fff;
+}
+body.theme-judge .topbar-title,
+body.theme-judge .topbar-mobile *{color:#fff}
+body.theme-judge .topbar-date{color:rgba(255,255,255,.82)}
+body.theme-judge .topbar .icon-button{
+  background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.28); color:#fff;
+}
+
+/* لمسات ذهبية راقية */
+body.theme-judge .stat{border-top:2px solid var(--gold)}
+body.theme-judge .brand-icon{
+  background:linear-gradient(135deg,#0f5132,#0b3d27);
+  box-shadow:0 0 0 2px rgba(201,162,74,.55);
+}
+body.theme-judge .eyebrow,
+body.theme-judge .stat-icon{color:var(--gold)}
+
+/* ===== الوضع الليلي لثيم القاضي: أخضر داكن زجاجي ===== */
+html[data-theme="dark"] body.theme-judge{
+  --bg:#0d1714; --panel:rgba(22,37,31,.6); --surface:#14231d; --border:rgba(255,255,255,.09);
+  --text:#e7f0ec; --muted:#9fb3ab;
+  --brown:#46b488; --brown-dark:#37976e; --brown-light:#15261f;
+  --green:#46b488; --green-bg:#15261f;
+  --gold:#d5b76a;
+  --shadow:0 12px 34px rgba(0,0,0,.4);
+  background:
+    radial-gradient(1000px 600px at 100% -8%, #143a2c 0%, transparent 55%),
+    linear-gradient(180deg,#0e1a16 0%,#0b1310 100%) fixed;
+}
+html[data-theme="dark"] body.theme-judge .card,
+html[data-theme="dark"] body.theme-judge .stat,
+html[data-theme="dark"] body.theme-judge .case-row,
+html[data-theme="dark"] body.theme-judge .aside-card,
+html[data-theme="dark"] body.theme-judge .soft-box,
+html[data-theme="dark"] body.theme-judge .sidebar{
+  background:rgba(22,37,31,.55);
+  border:1px solid rgba(255,255,255,.09);
+}
+html[data-theme="dark"] body.theme-judge .topbar,
+html[data-theme="dark"] body.theme-judge .topbar-mobile{
+  background:rgba(11,40,28,.85); border-bottom-color:var(--gold);
+}
