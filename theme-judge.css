@@ -81,6 +81,34 @@ body.theme-judge .eyebrow{color:var(--gold)}
 body.theme-judge .section-head{border-bottom:1px solid rgba(23,24,26,.12);padding-bottom:12px}
 body.theme-judge .poster-banner{background:#fff;color:var(--text);border:1px solid var(--border);border-top:3px solid var(--gold)}
 
+/* الترويسة الكبيرة: أبيض بدل الأخضر الممتلئ، بخط ذهبي علوي وخط أخضر رفيع جانبي */
+body.theme-judge .welcome-banner{
+  background:#fff; color:var(--text);
+  border:1px solid var(--border); border-top:3px solid var(--gold);
+  border-inline-start:3px solid var(--green); box-shadow:var(--shadow);
+}
+body.theme-judge .welcome-banner h1{color:var(--text)}
+body.theme-judge .welcome-banner p{color:var(--muted)}
+body.theme-judge .hero-kicker{color:var(--gold);border-bottom-color:rgba(180,135,42,.35)}
+body.theme-judge .hero-date{color:var(--green)}
+body.theme-judge .hero-deco span{border-color:rgba(29,107,74,.3);background:transparent}
+body.theme-judge .hero-deco span:nth-child(3){border-color:var(--gold)}
+
+/* التبويبات العلوية: أبيض بحدّ شعري، والنشط بخط ذهبي سفلي (بلا خانة خضراء) */
+body.theme-judge .service-tile{background:#fff;color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow)}
+body.theme-judge .service-tile.active{background:#fff;color:var(--text);font-weight:700;box-shadow:inset 0 -3px #b4872a}
+body.theme-judge .service-tile .tile-symbol{color:var(--green)}
+
+/* الشعار: بلا مربّع أخضر — «المُنظّم» بالأسود، والرمز بإطار ذهبي رفيع */
+body.theme-judge .brand{background:transparent;border-bottom:1px solid var(--border)}
+body.theme-judge .brand b{color:var(--text)}
+body.theme-judge .brand-symbol{background:#fff;border:1.5px solid var(--gold);color:var(--green)}
+
+/* فرز القضايا وأزرار الاختيار: أبيض + خط ذهبي بدل التعبئة الخضراء (توحيد) */
+body.theme-judge .day-sort button[aria-checked=true]{
+  background:#fff;border:1px solid var(--border);color:var(--text);font-weight:700;box-shadow:inset 0 -2px #b4872a;
+}
+
 /* ===== وضع ليلي مبسّط (أسود أساس، نفس منطق الخطوط) ===== */
 html[data-theme="dark"] body.theme-judge{
   --bg:#121315; --panel:#17191c; --surface:#16181b; --border:#2a2d31;
@@ -95,4 +123,10 @@ html[data-theme="dark"] body.theme-judge .case-row,
 html[data-theme="dark"] body.theme-judge .aside-card,
 html[data-theme="dark"] body.theme-judge .sidebar,
 html[data-theme="dark"] body.theme-judge .topbar,
-html[data-theme="dark"] body.theme-judge .home-message{background:#17191c}
+html[data-theme="dark"] body.theme-judge .home-message,
+html[data-theme="dark"] body.theme-judge .welcome-banner,
+html[data-theme="dark"] body.theme-judge .service-tile,
+html[data-theme="dark"] body.theme-judge .brand{background:#17191c}
+html[data-theme="dark"] body.theme-judge .welcome-banner h1,
+html[data-theme="dark"] body.theme-judge .brand b{color:var(--text)}
+html[data-theme="dark"] body.theme-judge .brand{background:transparent}
