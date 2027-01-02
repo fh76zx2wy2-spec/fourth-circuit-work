@@ -3029,8 +3029,8 @@ function restoreScroll(s){const m=document.querySelector('.modal');if(m&&s.modal
 function render(){
  if(!userActing&&typingField(document.activeElement)){renderDeferred=true;return;}
  renderDeferred=false;
- // ثيم القاضي التجريبي (أخضر وزاري + ذهبي + زجاج): للقاضي وحده، ولا يظهر في وضع «العرض كموظف».
- document.body.classList.toggle('theme-judge', isJudge());
+ // الثيم الرسمي (أبيض + أخضر #15803D + ذهبي): معمّم للجميع (القاضي والموظفين). الصلاحيات وما يظهر لكلٍّ لم تتغيّر.
+ document.body.classList.add('theme-judge');
  // نافذة الإفادة: يبقى ما كُتب واختير فيها عند أي تحديث للصفحة.
  const rf=document.getElementById('reply-form'),keep=rf&&{body:rf.elements.body.value,files:rf.elements.file.files};
  const sc=captureScroll();renderInner();restoreScroll(sc);

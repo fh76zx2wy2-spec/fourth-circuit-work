@@ -141,4 +141,10 @@ html body.theme-judge .circuit-app .service-tile:hover{background:var(--surface)
 html body.theme-judge .circuit-app .service-tile.active,
 html body.theme-judge .circuit-app .service-tile.active:hover{background:#fff !important;color:var(--text) !important;border-color:var(--gold) !important;box-shadow:inset 0 -3px var(--gold) !important}
 html body.theme-judge .circuit-app .service-tile.active .tile-symbol{color:var(--green) !important}
+/* أيقونة التبويب النشط كانت تختفي (بيضاء على أبيض): تُجبر خضراء سواء رمزًا أو SVG */
+html body.theme-judge .circuit-app .service-tile svg,
+html body.theme-judge .circuit-app .service-tile.active svg,
+html body.theme-judge .circuit-app .service-tile.active .tile-symbol svg{color:var(--green) !important;fill:currentColor}
+html body.theme-judge .nav button.active .nav-icon,
+html body.theme-judge .nav button.active svg{color:var(--green) !important}
 html body.theme-judge .circuit-app .service-tile::after{background:none !important}
