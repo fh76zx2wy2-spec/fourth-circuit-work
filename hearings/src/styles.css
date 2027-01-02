@@ -71,9 +71,9 @@
 
 :host {
   --radius: 10px;
-  --navy: #087967;
-  --navy-deep: #075849;
-  --gold: #8b662a;
+  --navy: #15803d;
+  --navy-deep: #116a31;
+  --gold: #b4872a;
   --gold-soft: #fff3cf;
   --parchment: #f7f6f3;
   --success: #326e51;
@@ -84,7 +84,7 @@
   --card-foreground: #262522;
   --popover: #fff;
   --popover-foreground: #262522;
-  --primary: #087967;
+  --primary: #15803d;
   --primary-foreground: #fff;
   --secondary: #f0ece8;
   --secondary-foreground: #45352a;
@@ -96,8 +96,8 @@
   --destructive-foreground: #fff;
   --border: #dce8e4;
   --input: #c9d9d3;
-  --ring: #087967;
-  --gradient-navy: linear-gradient(165deg,#087967,#075849);
+  --ring: #15803d;
+  --gradient-navy: linear-gradient(165deg,#15803d,#116a31);
   --gradient-gold: linear-gradient(90deg,transparent,#dfc275,transparent);
   --shadow-card: 0 8px 30px rgba(38,29,20,.045);
 }
