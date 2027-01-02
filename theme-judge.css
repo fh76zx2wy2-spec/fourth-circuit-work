@@ -133,3 +133,12 @@ body.theme-judge .insight-hero small{color:var(--muted) !important;opacity:1}
 body.theme-judge .week-bar i{background:var(--green) !important}
 body.theme-judge .day-summary{background:#fff !important;border:1px solid var(--border) !important;border-top:2px solid var(--gold) !important}
 body.theme-judge .day-summary-date{color:var(--green) !important}
+
+/* ——— قهر طبقة الزجاج للتبويبات العلوية: النشط أبيض + خط ذهبي (بلا خانة خضراء) ——— */
+html body.theme-judge .circuit-app .service-tile{background:#fff !important;color:var(--text) !important;border:1px solid var(--border) !important;border-radius:14px !important}
+html body.theme-judge .circuit-app .service-tile .tile-symbol{color:var(--green) !important}
+html body.theme-judge .circuit-app .service-tile:hover{background:var(--surface) !important}
+html body.theme-judge .circuit-app .service-tile.active,
+html body.theme-judge .circuit-app .service-tile.active:hover{background:#fff !important;color:var(--text) !important;border-color:var(--gold) !important;box-shadow:inset 0 -3px var(--gold) !important}
+html body.theme-judge .circuit-app .service-tile.active .tile-symbol{color:var(--green) !important}
+html body.theme-judge .circuit-app .service-tile::after{background:none !important}
