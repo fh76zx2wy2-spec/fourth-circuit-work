@@ -105,3 +105,31 @@ body.theme-judge textarea:focus{border-color:var(--gold) !important;box-shadow:0
 
 /* ——— فواصل: خط ذهبي رفيع تحت ترويسات المقاطع ——— */
 body.theme-judge .section-head{border-bottom:1px solid rgba(180,135,42,.4);padding-bottom:12px}
+
+/* ——— قهر طبقة الزجاج ذات !important (بطاقات الأيام، الأيقونات) ——— */
+html body.theme-judge .circuit-app .workday-tab,
+html body.theme-judge .circuit-app .icon-button,
+html body.theme-judge .circuit-app .seg{
+  background:#fff !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:1px solid var(--border) !important;
+}
+html body.theme-judge .circuit-app .icon-button{color:var(--green) !important}
+html body.theme-judge .circuit-app .workday-tab{color:var(--text) !important}
+html body.theme-judge .circuit-app .workday-tab.active{
+  background:#fff !important;border-color:var(--gold) !important;color:var(--text) !important;box-shadow:inset 0 -3px var(--gold) !important;
+}
+html body.theme-judge .circuit-app .workday-tab.active span,
+html body.theme-judge .circuit-app .workday-tab.active small{color:var(--muted) !important}
+
+/* ——— لوحات الإحصاء/المؤشر: أبيض + ذهبي (إزالة الأزرق والأخضر الممتلئ) ——— */
+body.theme-judge .stats-hero,
+body.theme-judge .insight-hero{
+  background:#fff !important;color:var(--text) !important;
+  border:1px solid var(--border) !important;border-top:3px solid var(--gold) !important;box-shadow:var(--shadow) !important;
+}
+body.theme-judge .stats-hero *,
+body.theme-judge .insight-hero *{color:var(--text) !important}
+body.theme-judge .stats-hero small,
+body.theme-judge .insight-hero small{color:var(--muted) !important;opacity:1}
+body.theme-judge .week-bar i{background:var(--green) !important}
+body.theme-judge .day-summary{background:#fff !important;border:1px solid var(--border) !important;border-top:2px solid var(--gold) !important}
+body.theme-judge .day-summary-date{color:var(--green) !important}
